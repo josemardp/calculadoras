@@ -85,9 +85,9 @@
     <div id="items-roupa"></div>
   </section>
 
-  <section class="group critical" id="group-remedio">
+  <section class="group critical" id="group-remedio" data-privado>
     <h2>Remédio</h2>
-    <p class="group-note">Separe as doses do estoque de casa antes de sair.</p>
+    <p class="group-note">Separe as doses do estoque de casa antes de sair. Esta parte não entra no histórico da nuvem.</p>
     <div id="items-remedio"></div>
   </section>
 
@@ -121,10 +121,11 @@
     <div id="items-higiene"></div>
   </section>
 
-  <footer class="note">As marcações ficam salvas neste navegador. Mude os números e clique em Calcular para uma nova viagem.</footer>
+  <footer class="note">As marcações ficam salvas neste navegador e o cálculo vai para o histórico. Os remédios não vão: ficam só aqui. Mude os números e clique em Calcular para uma nova viagem.</footer>
 
 </div>
 
+<script src="../nuvem.js"></script>
 <script>
 (function(){
   var STORAGE_KEY = 'mala-de-viagem-v1';
@@ -246,6 +247,7 @@
       var trip = readTrip();
       saveState(trip);
       updateProgress();
+      registrar('marca');
     });
     return wrap;
   }
@@ -396,7 +398,20 @@
   carregarRemedios();
   renderMedLista();
 
-  calcBtn.addEventListener('click', calcular);
+  // Histórico na nuvem (nuvem.js). Só o que o usuário faz entra: abrir a página não registra.
+  // O grupo Remédio fica de fora (data-privado): dado de saúde não sai do navegador.
+  function registrar(modo){
+    if(!window.Nuvem) return;
+    var t = readTrip();
+    var partes = [];
+    if(t.dias) partes.push(t.dias + (t.dias === 1 ? ' dia' : ' dias'));
+    if(t.manhas) partes.push(t.manhas + (t.manhas === 1 ? ' manhã' : ' manhãs'));
+    if(t.tardes) partes.push(t.tardes + (t.tardes === 1 ? ' tarde' : ' tardes'));
+    if(t.noites) partes.push(t.noites + (t.noites === 1 ? ' noite' : ' noites'));
+    Nuvem.registrar('mala', 'Mala: ' + (partes.join(', ') || 'sem dias'), t, modo);
+  }
+
+  calcBtn.addEventListener('click', function(){ calcular(); registrar('calculo'); });
   calcular();
 })();
 </script>

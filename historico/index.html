@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Histórico das calculadoras</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="../comum.css">
+<style>
+  .filtros{ display:flex; flex-wrap:wrap; gap:.5rem; }
+  .filtros .btn-sec[aria-pressed="true"]{ background:var(--accent); border-color:var(--accent); color:#fff; }
+  .lista{ display:flex; flex-direction:column; gap:.7rem; }
+  .reg{
+    background:var(--surface); border:1px solid var(--line); border-radius:10px;
+    padding:0; overflow:hidden;
+  }
+  .reg > summary, .reg > a.topo{
+    display:flex; align-items:center; gap:.9rem; padding:.85rem 1.1rem;
+    cursor:pointer; list-style:none; color:var(--ink); text-decoration:none;
+  }
+  .reg > summary::-webkit-details-marker{ display:none; }
+  .reg:hover{ border-color:var(--accent); }
+  .reg .ico{
+    flex:0 0 2.3rem; height:2.3rem; display:grid; place-items:center;
+    border-radius:8px; background:var(--accent-soft); font-size:1.15rem;
+  }
+  .reg .corpo{ min-width:0; flex:1; }
+  .reg .t{ font-weight:600; font-size:.97rem; overflow-wrap:anywhere; }
+  .reg .d{ display:block; font-family:'IBM Plex Mono', monospace; font-size:.72rem; color:var(--muted); margin-top:.15rem; }
+  .reg .n{ font-family:'IBM Plex Mono', monospace; font-size:.78rem; color:var(--muted); white-space:nowrap; }
+  .reg .selo{
+    font-family:'IBM Plex Mono', monospace; font-size:.66rem; border:1px solid var(--line);
+    border-radius:4px; padding:0 .3rem; margin-left:.4rem; color:var(--muted); vertical-align:middle;
+  }
+  .detalhe{ border-top:1px solid var(--line); padding:.4rem 1.1rem 1rem; }
+  .detalhe h3{
+    font-family:'Big Shoulders Display', sans-serif; font-weight:800; text-transform:uppercase;
+    letter-spacing:.02em; font-size:1.05rem; margin:.9rem 0 .2rem;
+  }
+  .linha{ display:flex; gap:.6rem; align-items:baseline; padding:.3rem 0; font-size:.93rem; }
+  .linha .cx{ flex:0 0 1rem; color:var(--muted); font-family:'IBM Plex Mono', monospace; }
+  .linha.ok{ color:var(--muted); }
+  .linha.ok .nome{ text-decoration:line-through; text-decoration-color:var(--line); }
+  .detalhe .acoes{ margin-top:1rem; }
+  .btn-perigo{ color:var(--critical); }
+  .btn-perigo:hover{ border-color:var(--critical); }
+  .aviso{ background:var(--accent-soft); border-radius:8px; padding:.7rem .9rem; font-size:.9rem; }
+  .erro{ background:var(--critical-soft); color:var(--critical); border-radius:8px; padding:.7rem .9rem; font-size:.9rem; }
+  .campo{
+    width:100%; padding:.6rem .7rem; font:inherit; color:var(--ink); background:var(--bg);
+    border:1px solid var(--line); border-radius:8px;
+  }
+  .campo:focus{ outline:2px solid var(--accent); outline-offset:1px; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <a class="voltar" href="../">← Calculadoras</a>
+
+  <header class="masthead">
+    <p class="eyebrow">TUDO QUE VOCÊ JÁ CALCULOU</p>
+    <h1>Histórico</h1>
+  </header>
+
+  <!-- Aparelho sem acesso -->
+  <section class="form-card" id="conectar" hidden>
+    <p class="group-note">Este aparelho ainda não está conectado. Cole aqui o link de acesso (o mesmo do Planejar com IA) ou abra o link pronto que você já recebeu.</p>
+    <input class="campo" id="cola-chave" type="password" placeholder="Cole o link de acesso" autocomplete="off">
+    <p></p>
+    <button type="button" class="btn-calc" id="btn-conectar">Conectar</button>
+  </section>
+
+  <div id="app" hidden>
+    <div class="filtros" id="filtros" role="group" aria-label="Filtrar por tipo"></div>
+    <p class="resumo" id="msg" aria-live="polite" style="margin-top:1rem">Carregando...</p>
+    <div class="lista" id="lista" style="margin-top:1rem"></div>
+  </div>
+
+  <div class="erro" id="erro" hidden role="alert"></div>
+
+  <footer class="note">O histórico fica na nuvem: aparece igual no celular e no PC. A parte de remédio da Mala nunca entra aqui.</footer>
+</div>
+
+<script src="../nuvem.js"></script>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var TIPOS = {
+    ia:        { rotulo: 'Planejador IA', ico: '✦' },
+    mala:      { rotulo: 'Mala',          ico: '🧳' },
+    churrasco: { rotulo: 'Churrasco',     ico: '🔥' },
+    festa:     { rotulo: 'Festa',         ico: '🎂' }
+  };
+  var tudo = [];       // registros misturados, do mais novo para o mais antigo
+  var filtro = 'todos';
+
+  function mostrarErro(e){ var x = $('erro'); x.textContent = e.message || String(e); x.hidden = false; }
+  function dataBR(iso){
+    return new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+
+  /* ---------- Filtros ---------- */
+  function desenharFiltros(){
+    var f = $('filtros'); f.innerHTML = '';
+    var opcoes = [['todos', 'Tudo']].concat(Object.keys(TIPOS).map(function(k){ return [k, TIPOS[k].rotulo]; }));
+    opcoes.forEach(function(o){
+      var n = o[0] === 'todos' ? tudo.length : tudo.filter(function(r){ return r.tipo === o[0]; }).length;
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'btn-sec';
+      b.textContent = o[1] + ' (' + n + ')';
+      b.setAttribute('aria-pressed', filtro === o[0] ? 'true' : 'false');
+      b.addEventListener('click', function(){ filtro = o[0]; desenharFiltros(); desenharLista(); });
+      f.appendChild(b);
+    });
+  }
+
+  /* ---------- Lista ---------- */
+  function desenharLista(){
+    var l = $('lista'); l.innerHTML = '';
+    var itens = tudo.filter(function(r){ return filtro === 'todos' || r.tipo === filtro; });
+    $('msg').textContent = itens.length ? '' : (tudo.length ? 'Nada deste tipo ainda.' : 'Nada por aqui ainda. O próximo cálculo que você fizer aparece nesta lista.');
+    itens.forEach(function(r){ l.appendChild(r.tipo === 'ia' ? cartaoIA(r) : cartaoCalculo(r)); });
+  }
+
+  function cabeca(r, extra){
+    var ico = document.createElement('span'); ico.className = 'ico'; ico.textContent = TIPOS[r.tipo].ico;
+    var corpo = document.createElement('span'); corpo.className = 'corpo';
+    var t = document.createElement('span'); t.className = 't'; t.textContent = r.titulo;
+    if(r.status === 'concluido'){ var s = document.createElement('span'); s.className = 'selo'; s.textContent = 'concluída'; t.appendChild(s); }
+    var d = document.createElement('span'); d.className = 'd'; d.textContent = TIPOS[r.tipo].rotulo + ' · ' + dataBR(r.criado_em);
+    corpo.appendChild(t); corpo.appendChild(d);
+    var n = document.createElement('span'); n.className = 'n'; n.textContent = r.feitos + '/' + r.total;
+    return [ico, corpo, n];
+  }
+
+  // Lista da IA: abre no próprio planejador, onde dá para editar e ensinar.
+  function cartaoIA(r){
+    var box = document.createElement('div'); box.className = 'reg';
+    var a = document.createElement('a'); a.className = 'topo'; a.href = '../ia/#plano=' + encodeURIComponent(r.id);
+    cabeca(r).forEach(function(e){ a.appendChild(e); });
+    box.appendChild(a);
+    return box;
+  }
+
+  // Mala, churrasco e festa: abre aqui mesmo, só para ver.
+  function cartaoCalculo(r){
+    var det = document.createElement('details'); det.className = 'reg';
+    var sum = document.createElement('summary');
+    cabeca(r).forEach(function(e){ sum.appendChild(e); });
+    det.appendChild(sum);
+    var carregado = false;
+    det.addEventListener('toggle', function(){
+      if(!det.open || carregado) return;
+      carregado = true;
+      var corpo = document.createElement('div'); corpo.className = 'detalhe'; corpo.textContent = 'Abrindo...';
+      det.appendChild(corpo);
+      Nuvem.api('calculos/' + r.id).then(function(c){ preencher(corpo, c, det, r); }).catch(function(e){ corpo.textContent = ''; mostrarErro(e); carregado = false; });
+    });
+    return det;
+  }
+
+  function preencher(corpo, c, det, r){
+    corpo.textContent = '';
+    c.grupos.forEach(function(g){
+      var h = document.createElement('h3'); h.textContent = g.titulo; corpo.appendChild(h);
+      g.itens.forEach(function(i){
+        var li = document.createElement('div'); li.className = 'linha' + (i.marcado ? ' ok' : '');
+        var cx = document.createElement('span'); cx.className = 'cx'; cx.textContent = i.marcado ? '✓' : '○';
+        var nome = document.createElement('span'); nome.className = 'nome'; nome.textContent = i.nome;
+        li.appendChild(cx); li.appendChild(nome);
+        if(i.qtd){ var q = document.createElement('span'); q.className = 'tag'; q.textContent = i.qtd; li.appendChild(q); }
+        corpo.appendChild(li);
+      });
+    });
+    var ac = document.createElement('div'); ac.className = 'acoes';
+    var ap = document.createElement('button'); ap.type = 'button'; ap.className = 'btn-sec btn-perigo'; ap.textContent = 'Apagar do histórico';
+    ap.addEventListener('click', function(){
+      if(ap.dataset.certeza !== '1'){ ap.dataset.certeza = '1'; ap.textContent = 'Toque de novo para apagar'; setTimeout(function(){ ap.dataset.certeza = ''; ap.textContent = 'Apagar do histórico'; }, 3000); return; }
+      Nuvem.api('calculos/' + r.id + '/apagar', 'POST', {}).then(function(){
+        tudo = tudo.filter(function(x){ return x.id !== r.id; }); desenharFiltros(); desenharLista();
+      }).catch(mostrarErro);
+    });
+    ac.appendChild(ap); corpo.appendChild(ac);
+  }
+
+  /* ---------- Carregar ---------- */
+  function carregar(){
+    $('erro').hidden = true;
+    Promise.all([ Nuvem.api('planos'), Nuvem.api('calculos') ]).then(function(res){
+      var planos = res[0].map(function(p){ p.tipo = 'ia'; return p; });
+      var calculos = res[1];
+      tudo = planos.concat(calculos).sort(function(a, b){ return a.criado_em < b.criado_em ? 1 : -1; });
+      desenharFiltros(); desenharLista();
+    }).catch(function(e){
+      if(e.desconectado){ mostrar(false); mostrarErro(e); return; }
+      mostrarErro(e); $('msg').textContent = '';
+    });
+  }
+
+  function mostrar(conectado){ $('app').hidden = !conectado; $('conectar').hidden = conectado; }
+
+  $('btn-conectar').addEventListener('click', function(){
+    var v = $('cola-chave').value.trim();
+    var mm = v.match(/chave=([A-Za-z0-9_\-]+)/);
+    var k = mm ? mm[1] : (/^[A-Za-z0-9_\-]{20,}$/.test(v) ? v : null);
+    if(!k){ mostrarErro(new Error('Isso não parece o link de acesso.')); return; }
+    Nuvem.definirChave(k); $('cola-chave').value = ''; $('erro').hidden = true;
+    mostrar(true); carregar();
+  });
+
+  // Ao voltar para a aba (por exemplo, depois de calcular em outra), atualiza.
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible' && Nuvem.conectado()) carregar(); });
+
+  if(Nuvem.conectado()){ mostrar(true); carregar(); } else { mostrar(false); }
+})();
+</script>
+</body>
+</html>

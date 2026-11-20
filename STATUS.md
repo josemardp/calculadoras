@@ -12,7 +12,11 @@ Mala, churrasco, festa e o planejador com IA num endereço só: https://josemard
 
 - 20/11, tarde: Desfazer, Desmarcar tudo, Começar de novo e Apagar na lista; Desfazer na memória (migração `0002_versoes.sql`). Testado pela API e na tela. Memória corrigida: Isaque é cunhado, não é da casa.
 
+- 20/11, noite: **Histórico** (`historico/`). Mala, churrasco e festa agora gravam cada cálculo e as marcações na nuvem (`nuvem.js`, tabela `calculos`, migração `0003`, endpoints `/api/calculos`). A página junta isso com as listas da IA, com filtro por tipo. Remédio da Mala não sobe (`data-privado`). Testado na API e na tela (celular, claro e escuro). Cálculos feitos antes disso não existem no histórico (só ficavam no navegador).
+
 ## Pendências
+
+- [ ] Conectar o celular (QR code da aba "Celular" do planejador) para o histórico aparecer lá também
 
 - [ ] Refazer do zero a lista "Floreal com a família, 20/11 a 21/11" (feita antes da correção, ainda traz o Isaque)
 - [ ] Conectar o celular pelo QR code da aba "Celular" e usar na volta de Floreal ("Voltei": o que faltou e o que sobrou)

@@ -288,6 +288,9 @@
   chave = ler(K_CHAVE);
   // Sem armazenamento (aba anônima), a chave vale enquanto a página estiver aberta.
   if(!chave && m) chave = m[1];
+  // Vindo do Histórico: #plano=ID abre aquela lista.
+  var abrirId = (location.hash.match(/plano=([A-Za-z0-9_\-]+)/) || [])[1] || null;
+  if(abrirId) history.replaceState(null, '', location.pathname + location.search);
 
   function linkAcesso(){ return location.origin + location.pathname + '#chave=' + chave; }
 
@@ -709,8 +712,10 @@
     $('tela-conectar').hidden = true;
     $('app').hidden = false;
     abrirAba('novo');
-    var ultimo = ler(K_ULTIMO);
-    if(ultimo){
+    var ultimo = abrirId || ler(K_ULTIMO);
+    if(abrirId){
+      api('planos/' + abrirId, 'GET', null, 'Abrindo...').then(abrirPlano).catch(mostrarErro);
+    } else if(ultimo){
       api('planos/' + ultimo).then(function(p){ if(p.status !== 'concluido') abrirPlano(p); }).catch(function(){ gravar(K_ULTIMO, null); });
     }
   }

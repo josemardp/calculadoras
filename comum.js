@@ -48,6 +48,7 @@
   /* ---------- Página de lista calculada ---------- */
   /* opts = {
        chave:    'calc-churrasco-v1',
+       tipo:     'churrasco',            // vai para o histórico na nuvem (mala, churrasco ou festa)
        titulo:   'Churrasco',
        numeros:  ['in-adultos', ...],   // ids de <input type=number>
        opcoes:   ['in-longo', ...],     // ids de <input type=checkbox>
@@ -108,6 +109,7 @@
         estado.marcados[it.id] = input.checked;
         salvar();
         progresso();
+        registrar('marca');
       });
       return wrap;
     }
@@ -135,12 +137,21 @@
       el('resumo').innerHTML = res.resumo || '';
     }
 
-    function calcular(){
+    // Guarda no histórico da nuvem (nuvem.js). modo: 'calculo' (clicou em Calcular) ou 'marca'.
+    function registrar(modo){
+      if(!window.Nuvem || !opts.tipo || !ultimo || !ultimo.grupos.length) return;
+      var titulo = opts.titulo + (ultimo.resumoTexto ? ': ' + ultimo.resumoTexto : '');
+      Nuvem.registrar(opts.tipo, titulo, estado.entradas, modo);
+    }
+
+    // modo vazio = só desenhar (abrir a página); com modo, também vai para o histórico.
+    function calcular(modo){
       var res = opts.calcular(lerEntradas());
       ultimo = res;
       desenhar(res);
       salvar();
       progresso();
+      if(modo) registrar(modo);
     }
 
     function progresso(){
@@ -177,7 +188,7 @@
       setTimeout(function(){ botao.textContent = antes; }, 1800);
     }
 
-    el('calc').addEventListener('click', calcular);
+    el('calc').addEventListener('click', function(){ calcular('calculo'); });
     el('toggleDone').addEventListener('click', function(){
       document.body.classList.toggle('show-done');
       progresso();
@@ -197,7 +208,7 @@
     el('limpar').addEventListener('click', function(){
       estado.marcados = {};
       salvar();
-      calcular();
+      calcular('marca');
     });
 
     calcular();

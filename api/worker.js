@@ -53,6 +53,13 @@ export default {
         if (partes[2] === 'refazer' && req.method === 'POST') return json(await refazer(env, id, corpo.pedido));
         if (partes[2] === 'apagar' && req.method === 'POST') return json(await apagar(env, id));
       }
+      if (partes[0] === 'calculos' && !partes[1] && req.method === 'GET') return json(await listarCalculos(env));
+      if (partes[0] === 'calculos' && partes[1]) {
+        const id = partes[1];
+        if (!partes[2] && req.method === 'GET') return json(await lerCalculo(env, id));
+        if (!partes[2] && req.method === 'PUT') return json(await salvarCalculo(env, id, corpo));
+        if (partes[2] === 'apagar' && req.method === 'POST') return json(await apagarCalculo(env, id));
+      }
       if (partes[0] === 'aprender' && req.method === 'POST') return json(await aprender(env, corpo.texto, corpo.plano_id));
       if (partes[0] === 'memoria' && req.method === 'GET') return json(await lerMemoria(env));
       if (partes[0] === 'memoria' && !partes[1] && req.method === 'PUT') return json(await gravarMemoria(env, corpo.texto));
@@ -267,6 +274,56 @@ async function desfazer(env, id) {
 async function apagar(env, id) {
   await lerPlano(env, id);
   await env.DB.prepare("UPDATE planos SET status = 'apagado', atualizado_em = ?1 WHERE id = ?2").bind(agora().iso, id).run();
+  return { ok: true };
+}
+
+/* ---------------- Calculadoras simples (mala, churrasco, festa) ---------------- */
+
+const TIPOS_CALCULO = ['mala', 'churrasco', 'festa'];
+
+function contarCalculo(grupos) {
+  const itens = (grupos || []).flatMap(g => g.itens || []);
+  return { total: itens.length, feitos: itens.filter(i => i.marcado).length };
+}
+
+async function listarCalculos(env) {
+  const { results } = await env.DB.prepare("SELECT id, tipo, criado_em, atualizado_em, titulo, grupos FROM calculos WHERE status != 'apagado' ORDER BY criado_em DESC LIMIT 200").all();
+  return results.map(r => ({ id: r.id, tipo: r.tipo, criado_em: r.criado_em, atualizado_em: r.atualizado_em, titulo: r.titulo, ...contarCalculo(JSON.parse(r.grupos || '[]')) }));
+}
+
+async function lerCalculo(env, id) {
+  const r = await env.DB.prepare("SELECT * FROM calculos WHERE id = ?1 AND status != 'apagado'").bind(id).first();
+  if (!r) throw erro('Cálculo não encontrado', 404);
+  return { id: r.id, tipo: r.tipo, criado_em: r.criado_em, atualizado_em: r.atualizado_em, titulo: r.titulo,
+    entradas: JSON.parse(r.entradas || '{}'), grupos: JSON.parse(r.grupos || '[]') };
+}
+
+// Cria ou atualiza. A página manda o id (gerado no aparelho), então repetir o envio não duplica.
+async function salvarCalculo(env, id, c) {
+  if (!/^[A-Za-z0-9_\-]{6,40}$/.test(id)) throw erro('Identificador inválido');
+  if (!TIPOS_CALCULO.includes(c.tipo)) throw erro('Tipo de cálculo desconhecido');
+  const grupos = (Array.isArray(c.grupos) ? c.grupos : []).slice(0, 30).map(g => ({
+    titulo: String(g.titulo || '').slice(0, 80),
+    itens: (Array.isArray(g.itens) ? g.itens : []).slice(0, 120).map(i => ({
+      nome: String(i.nome || '').slice(0, 160),
+      qtd: i.qtd ? String(i.qtd).slice(0, 60) : '',
+      marcado: !!i.marcado,
+    })),
+  }));
+  const titulo = String(c.titulo || c.tipo).slice(0, 160);
+  const entradas = JSON.stringify(c.entradas && typeof c.entradas === 'object' ? c.entradas : {}).slice(0, 2000);
+  const t = agora().iso;
+  const antes = await env.DB.prepare('SELECT status FROM calculos WHERE id = ?1').bind(id).first();
+  if (antes?.status === 'apagado') return { ok: true, apagado: true };   // apagou no histórico: não ressuscita
+  await env.DB.prepare(`INSERT INTO calculos (id, tipo, criado_em, atualizado_em, titulo, entradas, grupos) VALUES (?1, ?2, ?3, ?3, ?4, ?5, ?6)
+    ON CONFLICT(id) DO UPDATE SET atualizado_em = ?3, titulo = ?4, entradas = ?5, grupos = ?6`)
+    .bind(id, c.tipo, t, titulo, entradas, JSON.stringify(grupos)).run();
+  return { ok: true };
+}
+
+async function apagarCalculo(env, id) {
+  await lerCalculo(env, id);
+  await env.DB.prepare("UPDATE calculos SET status = 'apagado', atualizado_em = ?1 WHERE id = ?2").bind(agora().iso, id).run();
   return { ok: true };
 }
 
