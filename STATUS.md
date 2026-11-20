@@ -10,8 +10,11 @@ Mala, churrasco, festa e o planejador com IA num endereço só: https://josemard
 - A memória da IA começou com as regras da mala antiga e o básico da família. Primeira lista real: Floreal, 20 a 22/11.
 - Testado: lista gerada, marcação, edição, item novo, salvamento na nuvem, aprendizado ("nunca levo pijama" virou regra; correção de um caso só não virou). Tema claro, escuro e celular conferidos.
 
+- 20/11, tarde: Desfazer, Desmarcar tudo, Começar de novo e Apagar na lista; Desfazer na memória (migração `0002_versoes.sql`). Testado pela API e na tela. Memória corrigida: Isaque é cunhado, não é da casa.
+
 ## Pendências
 
+- [ ] Refazer do zero a lista "Floreal com a família, 20/11 a 21/11" (feita antes da correção, ainda traz o Isaque)
 - [ ] Conectar o celular pelo QR code da aba "Celular" e usar na volta de Floreal ("Voltei": o que faltou e o que sobrou)
 - [ ] Conferir na aba "O que aprendi" os dados da família que a IA recebeu de partida (cidade, nomes, culto)
 - [ ] Ver se o `gemini-3.8-flash` normaliza: em 20/11 estava devolvendo "alta demanda" e a lista saiu pelo 3.5 Flash (o banco guarda o modelo de cada lista, coluna `modelo`)

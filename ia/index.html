@@ -113,6 +113,11 @@
   .mudancas ul{ margin:.3rem 0 0; padding-left:1.1rem; }
   .qr{ display:grid; place-items:center; background:#fff; border-radius:10px; padding:1rem; }
   .qr svg{ width:min(260px, 80vw); height:auto; }
+  .pedido-linha{ font-size:.85rem; color:var(--muted); margin:.5rem 0 0; }
+  .pedido-linha b{ color:var(--ink); font-weight:600; }
+  .btn-sec:disabled{ opacity:.45; cursor:default; }
+  .perigo{ color:var(--critical); border-color:var(--critical-soft); }
+  .perigo.confirmar{ background:var(--critical); border-color:var(--critical); color:#fff; }
   .salvo{ font-family:'IBM Plex Mono', monospace; font-size:.72rem; color:var(--muted); text-align:right; min-height:1em; }
 </style>
 </head>
@@ -168,7 +173,7 @@
     <p class="resumo" id="sem-plano">Nenhuma lista aberta. Monte uma em "Novo" ou abra uma do histórico.</p>
     <div id="plano-conteudo" hidden>
       <div class="tela">
-        <div class="cab"><h2 id="p-titulo"></h2><p id="p-resumo"></p></div>
+        <div class="cab"><h2 id="p-titulo"></h2><p id="p-resumo"></p><p class="pedido-linha">Pedido: <b id="p-pedido"></b></p></div>
         <div class="clima" id="p-clima"></div>
         <ul class="fatores" id="p-fatores"></ul>
         <div class="perguntas" id="p-perguntas" hidden></div>
@@ -180,6 +185,8 @@
           </div>
           <div class="acoes">
             <button type="button" class="btn-sec" id="copiar">Mandar a lista</button>
+            <button type="button" class="btn-sec" id="btn-desfazer" title="Volta a lista ao estado anterior e a IA esquece aquela correção">↶ Desfazer</button>
+            <button type="button" class="btn-sec" id="btn-desmarcar">Desmarcar tudo</button>
             <button type="button" class="toggle-done" id="toggleDone" aria-expanded="false" hidden>
               <span class="chevron" aria-hidden="true">▾</span>
               <span id="toggleDoneLabel">Ver marcados</span>
@@ -212,6 +219,17 @@
         </section>
 
         <section class="form-card">
+          <h2 style="font-family:'Big Shoulders Display',sans-serif;text-transform:uppercase;margin:0 0 .3rem">Começar de novo</h2>
+          <p class="group-note">Corrija o pedido se quiser e a IA refaz a lista do zero. As marcações e correções desta lista são descartadas, mas o Desfazer traz tudo de volta.</p>
+          <textarea id="refazer-pedido" style="min-height:3.5rem"></textarea>
+          <div class="linha">
+            <button type="button" class="mic" id="mic-refazer" aria-label="Falar">🎤</button>
+            <button type="button" class="btn-calc" id="btn-refazer">Refazer do zero</button>
+          </div>
+          <div class="linha"><button type="button" class="btn-sec perigo" id="btn-apagar">Apagar esta lista</button></div>
+        </section>
+
+        <section class="form-card">
           <h2 style="font-family:'Big Shoulders Display',sans-serif;text-transform:uppercase;margin:0 0 .3rem">Voltei</h2>
           <p class="group-note">Depois da viagem ou do evento: o que faltou e o que sobrou? A IA ajusta a memória.</p>
           <textarea id="feedback" style="min-height:3.5rem" placeholder="Faltou protetor solar, sobrou cueca"></textarea>
@@ -236,6 +254,7 @@
       <p class="group-note">É isto que a IA sabe sobre vocês e segue em toda lista. Pode editar à vontade.</p>
       <textarea id="mem-texto"></textarea>
       <div class="linha"><button type="button" class="btn-calc" id="btn-mem">Salvar a memória</button></div>
+      <div class="linha"><button type="button" class="btn-sec" id="btn-mem-desfazer">↶ Desfazer a última mudança da memória</button></div>
       <p class="salvo" id="mem-quando"></p>
     </div>
   </section>
@@ -327,7 +346,7 @@
       ouvindo = r; b.classList.add('ouvindo'); r.start();
     });
   }
-  ligarMic('mic-pedido', 'pedido'); ligarMic('mic-ajuste', 'ajuste'); ligarMic('mic-ensino', 'ensino'); ligarMic('mic-feedback', 'feedback');
+  ligarMic('mic-pedido', 'pedido'); ligarMic('mic-ajuste', 'ajuste'); ligarMic('mic-ensino', 'ensino'); ligarMic('mic-feedback', 'feedback'); ligarMic('mic-refazer', 'refazer-pedido');
 
   /* ---------- Plano ---------- */
   var plano = null, sujo = false, timerSalvar = null;
@@ -353,7 +372,10 @@
     if(!plano) return;
     var L = plano.lista;
     $('p-titulo').textContent = plano.titulo;
-    $('p-resumo').textContent = L.resumo || plano.pedido;
+    $('p-resumo').textContent = L.resumo || '';
+    $('p-pedido').textContent = plano.pedido;
+    if(document.activeElement !== $('refazer-pedido')) $('refazer-pedido').value = plano.pedido;
+    $('btn-desfazer').disabled = !plano.versoes;
 
     var cl = $('p-clima'); cl.innerHTML = '';
     var c = plano.contexto && plano.contexto.clima;
@@ -467,7 +489,13 @@
     sujo = false;
     var id = plano.id;
     return api('planos/' + id, 'PUT', { lista: { grupos: plano.lista.grupos } })
-      .then(function(r){ if(plano && plano.id === id) plano.atualizado_em = r.atualizado_em; $('salvo').textContent = 'salvo na nuvem'; })
+      .then(function(r){
+        if(plano && plano.id === id){
+          plano.atualizado_em = r.atualizado_em;
+          if(r.correcoes){ plano.versoes = (plano.versoes || 0) + 1; $('btn-desfazer').disabled = false; }
+        }
+        $('salvo').textContent = 'salvo na nuvem';
+      })
       .catch(function(e){ sujo = true; $('salvo').textContent = 'sem conexão, tento de novo'; setTimeout(salvar, 5000); });
   }
 
@@ -552,6 +580,52 @@
       .catch(mostrarErro).finally(function(){ b.disabled = false; });
   });
 
+  $('btn-desfazer').addEventListener('click', function(){
+    if(!plano) return;
+    var b = this; b.disabled = true;
+    clearTimeout(timerSalvar);
+    salvar().then(function(){ return api('planos/' + plano.id + '/desfazer', 'POST', {}, 'Desfazendo...'); })
+      .then(function(p){ plano = p; desenharPlano(); })
+      .catch(function(e){ mostrarErro(e); b.disabled = false; });
+  });
+
+  $('btn-desmarcar').addEventListener('click', function(){
+    if(!plano) return;
+    plano.lista.grupos.forEach(function(g){ g.itens.forEach(function(i){ i.marcado = false; }); });
+    document.body.classList.remove('show-done');
+    mudou(); desenharPlano();
+  });
+
+  $('btn-refazer').addEventListener('click', function(){
+    if(!plano) return;
+    var t = $('refazer-pedido').value.trim(); if(!t) return;
+    if(ouvindo) ouvindo.stop();
+    var b = this; b.disabled = true;
+    clearTimeout(timerSalvar);
+    var parar;
+    salvar().then(function(){ parar = girarFrases(); return api('planos/' + plano.id + '/refazer', 'POST', { pedido: t }, frases[0]); })
+      .then(function(p){ plano = p; document.body.classList.remove('show-done'); desenharPlano(); window.scrollTo({ top: 0, behavior: 'smooth' }); })
+      .catch(mostrarErro).finally(function(){ b.disabled = false; parar && parar(); });
+  });
+
+  // Apagar pede um segundo toque (sem janela de confirmação).
+  var timerApagar = null;
+  $('btn-apagar').addEventListener('click', function(){
+    if(!plano) return;
+    var b = this;
+    if(!b.classList.contains('confirmar')){
+      b.classList.add('confirmar'); b.textContent = 'Toque de novo para apagar';
+      timerApagar = setTimeout(function(){ b.classList.remove('confirmar'); b.textContent = 'Apagar esta lista'; }, 4000);
+      return;
+    }
+    clearTimeout(timerApagar);
+    b.classList.remove('confirmar'); b.textContent = 'Apagar esta lista';
+    clearTimeout(timerSalvar); sujo = false;
+    api('planos/' + plano.id + '/apagar', 'POST', {}, 'Apagando...').then(function(){
+      plano = null; gravar(K_ULTIMO, null); desenharPlano(); abrirAba('historico');
+    }).catch(mostrarErro);
+  });
+
   /* ---------- Histórico ---------- */
   function carregarHistorico(){
     api('planos').then(function(lista){
@@ -575,12 +649,22 @@
   function carregarMemoria(){
     api('memoria').then(function(m){
       $('mem-texto').value = m.texto || '';
+      $('btn-mem-desfazer').disabled = !m.versoes;
       $('mem-quando').textContent = m.atualizado_em ? 'atualizada em ' + new Date(m.atualizado_em).toLocaleString('pt-BR') : '';
     }).catch(mostrarErro);
   }
   $('btn-mem').addEventListener('click', function(){
     api('memoria', 'PUT', { texto: $('mem-texto').value }, 'Salvando...').then(function(m){
       $('mem-quando').textContent = 'salva em ' + new Date(m.atualizado_em).toLocaleString('pt-BR');
+      $('btn-mem-desfazer').disabled = !m.versoes;
+      $('mud-memoria').hidden = true;
+    }).catch(mostrarErro);
+  });
+  $('btn-mem-desfazer').addEventListener('click', function(){
+    api('memoria/desfazer', 'POST', {}, 'Voltando a memória anterior...').then(function(m){
+      $('mem-texto').value = m.texto || '';
+      $('btn-mem-desfazer').disabled = !m.versoes;
+      $('mem-quando').textContent = 'voltou à versão anterior em ' + new Date(m.atualizado_em).toLocaleString('pt-BR');
       $('mud-memoria').hidden = true;
     }).catch(mostrarErro);
   });

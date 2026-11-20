@@ -49,10 +49,14 @@ export default {
         if (!partes[2] && req.method === 'PUT') return json(await salvarPlano(env, id, corpo));
         if (partes[2] === 'ajustar' && req.method === 'POST') return json(await ajustar(env, id, corpo.texto));
         if (partes[2] === 'concluir' && req.method === 'POST') return json(await concluir(env, id, corpo.feedback));
+        if (partes[2] === 'desfazer' && req.method === 'POST') return json(await desfazer(env, id));
+        if (partes[2] === 'refazer' && req.method === 'POST') return json(await refazer(env, id, corpo.pedido));
+        if (partes[2] === 'apagar' && req.method === 'POST') return json(await apagar(env, id));
       }
       if (partes[0] === 'aprender' && req.method === 'POST') return json(await aprender(env, corpo.texto, corpo.plano_id));
       if (partes[0] === 'memoria' && req.method === 'GET') return json(await lerMemoria(env));
-      if (partes[0] === 'memoria' && req.method === 'PUT') return json(await gravarMemoria(env, corpo.texto));
+      if (partes[0] === 'memoria' && !partes[1] && req.method === 'PUT') return json(await gravarMemoria(env, corpo.texto));
+      if (partes[0] === 'memoria' && partes[1] === 'desfazer' && req.method === 'POST') return json(await desfazerMemoria(env));
       return json({ erro: 'Caminho não existe' }, 404);
     } catch (e) {
       return json({ erro: e.message || String(e) }, e.status || 500);
@@ -188,14 +192,28 @@ async function clima(destino, uf, inicio, fim) {
 
 async function lerMemoria(env) {
   const r = await env.DB.prepare('SELECT texto, atualizado_em FROM memoria WHERE id = 1').first();
-  return r || { texto: '', atualizado_em: null };
+  const v = await env.DB.prepare('SELECT COUNT(*) AS n FROM memoria_versoes').first();
+  return { texto: r?.texto || '', atualizado_em: r?.atualizado_em || null, versoes: v?.n || 0 };
 }
 
-async function gravarMemoria(env, texto) {
+// Toda gravação guarda o texto anterior, para o "Desfazer" da aba "O que aprendi".
+async function gravarMemoria(env, texto, guardarAnterior = true) {
   if (typeof texto !== 'string') throw erro('Texto da memória faltando');
   const t = agora().iso;
-  await env.DB.prepare('INSERT INTO memoria (id, texto, atualizado_em) VALUES (1, ?1, ?2) ON CONFLICT(id) DO UPDATE SET texto = ?1, atualizado_em = ?2').bind(texto, t).run();
-  return { texto, atualizado_em: t };
+  const antes = await env.DB.prepare('SELECT texto FROM memoria WHERE id = 1').first();
+  const stmts = [];
+  if (guardarAnterior && antes && antes.texto !== texto) stmts.push(env.DB.prepare('INSERT INTO memoria_versoes (criado_em, texto) VALUES (?1, ?2)').bind(t, antes.texto));
+  stmts.push(env.DB.prepare('INSERT INTO memoria (id, texto, atualizado_em) VALUES (1, ?1, ?2) ON CONFLICT(id) DO UPDATE SET texto = ?1, atualizado_em = ?2').bind(texto, t));
+  await env.DB.batch(stmts);
+  return lerMemoria(env);
+}
+
+async function desfazerMemoria(env) {
+  const v = await env.DB.prepare('SELECT id, texto FROM memoria_versoes ORDER BY id DESC LIMIT 1').first();
+  if (!v) throw erro('Não há mudança anterior da memória para desfazer.', 409);
+  await gravarMemoria(env, v.texto, false);
+  await env.DB.prepare('DELETE FROM memoria_versoes WHERE id = ?1').bind(v.id).run();
+  return lerMemoria(env);
 }
 
 /* ---------------- Planos ---------------- */
@@ -212,7 +230,7 @@ function linhaParaPlano(r) {
 }
 
 async function listarPlanos(env) {
-  const { results } = await env.DB.prepare('SELECT id, criado_em, atualizado_em, titulo, status, lista FROM planos ORDER BY criado_em DESC LIMIT 100').all();
+  const { results } = await env.DB.prepare("SELECT id, criado_em, atualizado_em, titulo, status, lista FROM planos WHERE status != 'apagado' ORDER BY criado_em DESC LIMIT 100").all();
   return results.map(r => {
     const itens = (JSON.parse(r.lista || '{"grupos":[]}').grupos || []).flatMap(g => g.itens || []);
     return { id: r.id, criado_em: r.criado_em, atualizado_em: r.atualizado_em, titulo: r.titulo, status: r.status, total: itens.length, feitos: itens.filter(i => i.marcado).length };
@@ -222,7 +240,34 @@ async function listarPlanos(env) {
 async function lerPlano(env, id) {
   const r = await env.DB.prepare('SELECT * FROM planos WHERE id = ?1').bind(id).first();
   if (!r) throw erro('Plano não encontrado', 404);
-  return linhaParaPlano(r);
+  const v = await env.DB.prepare('SELECT COUNT(*) AS n FROM versoes WHERE plano_id = ?1').bind(id).first();
+  return { ...linhaParaPlano(r), versoes: v?.n || 0 };
+}
+
+function guardarVersao(env, plano, t, motivo) {
+  return env.DB.prepare('INSERT INTO versoes (plano_id, criado_em, titulo, lista, pedido, contexto, motivo) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)')
+    .bind(plano.id, t, plano.titulo, JSON.stringify(plano.lista), plano.pedido, JSON.stringify(plano.contexto), motivo);
+}
+
+// Volta a lista para a versão anterior e esquece as correções que a mudança tinha registrado.
+async function desfazer(env, id) {
+  const v = await env.DB.prepare('SELECT id, criado_em, titulo, lista, pedido, contexto FROM versoes WHERE plano_id = ?1 ORDER BY id DESC LIMIT 1').bind(id).first();
+  if (!v) throw erro('Não há mudança para desfazer nesta lista.', 409);
+  const t = agora().iso;
+  await env.DB.batch([
+    env.DB.prepare('UPDATE planos SET lista = ?1, titulo = ?2, pedido = COALESCE(?3, pedido), contexto = COALESCE(?4, contexto), atualizado_em = ?5 WHERE id = ?6')
+      .bind(v.lista, v.titulo, v.pedido, v.contexto, t, id),
+    env.DB.prepare('DELETE FROM eventos WHERE plano_id = ?1 AND criado_em >= ?2').bind(id, v.criado_em),
+    env.DB.prepare('DELETE FROM versoes WHERE id = ?1').bind(v.id),
+  ]);
+  return lerPlano(env, id);
+}
+
+// Some do histórico e do aprendizado. Fica no banco com status 'apagado'.
+async function apagar(env, id) {
+  await lerPlano(env, id);
+  await env.DB.prepare("UPDATE planos SET status = 'apagado', atualizado_em = ?1 WHERE id = ?2").bind(agora().iso, id).run();
+  return { ok: true };
 }
 
 // Histórico recente que a IA usa para lembrar como você corrige.
@@ -349,25 +394,48 @@ function normalizarLista(gerada, anterior) {
   };
 }
 
-async function planejar(env, pedido) {
+async function gerarDoPedido(env, pedido, excetoId) {
   pedido = String(pedido || '').trim();
   if (pedido.length < 3) throw erro('Fale ou escreva o que vai fazer.');
   if (pedido.length > 2000) throw erro('Pedido muito longo.');
   const ctx = await contextoDoPedido(env, pedido);
-  const historico = await historicoRecente(env);
+  const historico = await historicoRecente(env, excetoId);
   const { dados, modelo } = await gemini(env, {
     sistema: SISTEMA_LISTA,
     conteudo: `Agora: ${ctx.agora}\n\nPEDIDO: ${pedido}\n\nDADOS EXTRAÍDOS:\n${JSON.stringify(ctx.extraido, null, 1)}\n\nCLIMA PREVISTO:\n${descreverClima(ctx.clima)}\n\nMEMÓRIA:\n${ctx.memoria}\n\nHISTÓRICO DE CORREÇÕES:\n${historico || '(nenhum ainda)'}`,
     schema: SCHEMA_LISTA,
     pensar: 'medium',
   });
+  return {
+    pedido, modelo, dados,
+    contexto: { extraido: ctx.extraido, clima: ctx.clima },
+    titulo: dados.titulo || ctx.extraido.titulo || pedido.slice(0, 40),
+  };
+}
+
+async function planejar(env, pedidoBruto) {
+  const { pedido, modelo, dados, contexto, titulo } = await gerarDoPedido(env, pedidoBruto);
   const id = novoId();
   const t = agora().iso;
   const lista = normalizarLista(dados);
-  const contexto = { extraido: ctx.extraido, clima: ctx.clima };
-  const titulo = dados.titulo || ctx.extraido.titulo || pedido.slice(0, 40);
   await env.DB.prepare('INSERT INTO planos (id, criado_em, atualizado_em, pedido, titulo, contexto, lista, status, modelo) VALUES (?1, ?2, ?2, ?3, ?4, ?5, ?6, ?7, ?8)')
     .bind(id, t, pedido, titulo, JSON.stringify(contexto), JSON.stringify(lista), 'ativo', modelo).run();
+  return lerPlano(env, id);
+}
+
+// Começar de novo: refaz a lista do zero a partir do pedido (que pode vir corrigido).
+// A versão anterior fica guardada para o Desfazer; as correções da lista antiga são esquecidas.
+async function refazer(env, id, pedidoNovo) {
+  const atual = await lerPlano(env, id);
+  const { pedido, modelo, dados, contexto, titulo } = await gerarDoPedido(env, pedidoNovo || atual.pedido, id);
+  const t = agora().iso;
+  const lista = normalizarLista(dados);
+  await env.DB.batch([
+    guardarVersao(env, atual, t, 'começou de novo'),
+    env.DB.prepare('DELETE FROM eventos WHERE plano_id = ?1').bind(id),
+    env.DB.prepare("UPDATE planos SET pedido = ?1, titulo = ?2, contexto = ?3, lista = ?4, modelo = ?5, status = 'ativo', atualizado_em = ?6 WHERE id = ?7")
+      .bind(pedido, titulo, JSON.stringify(contexto), JSON.stringify(lista), modelo, t, id),
+  ]);
   return lerPlano(env, id);
 }
 
@@ -391,6 +459,7 @@ async function salvarPlano(env, id, corpo) {
   const t = agora().iso;
   const status = ['ativo', 'concluido', 'arquivado'].includes(corpo.status) ? corpo.status : atual.status;
   const stmts = [env.DB.prepare('UPDATE planos SET lista = ?1, status = ?2, atualizado_em = ?3 WHERE id = ?4').bind(JSON.stringify({ ...atual.lista, grupos: nova.grupos }), status, t, id)];
+  if (eventos.length) stmts.unshift(guardarVersao(env, atual, t, 'edição'));
   eventos.forEach(([tipo, detalhe]) => stmts.push(env.DB.prepare('INSERT INTO eventos (plano_id, criado_em, tipo, detalhe) VALUES (?1, ?2, ?3, ?4)').bind(id, t, tipo, detalhe)));
   await env.DB.batch(stmts);
   return { ok: true, atualizado_em: t, correcoes: eventos.length };
@@ -411,6 +480,7 @@ async function ajustar(env, id, texto) {
   const lista = normalizarLista(dados, atual.lista);
   const t = agora().iso;
   await env.DB.batch([
+    guardarVersao(env, atual, t, 'ajuste'),
     env.DB.prepare('UPDATE planos SET lista = ?1, titulo = ?2, atualizado_em = ?3 WHERE id = ?4').bind(JSON.stringify(lista), dados.titulo || atual.titulo, t, id),
     env.DB.prepare('INSERT INTO eventos (plano_id, criado_em, tipo, detalhe) VALUES (?1, ?2, ?3, ?4)').bind(id, t, 'pediu ajuste', texto),
   ]);

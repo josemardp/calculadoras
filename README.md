@@ -37,6 +37,12 @@ api/                Cloudflare Worker + banco D1: a IA, o histórico e a memóri
   1. Toda edição na lista (acrescentar, tirar, mudar quantidade) vira um registro na tabela `eventos`.
   2. "Ensinar a IA" e "Voltei" mandam o texto e as correções da lista para a IA, que reescreve a **memória**.
   3. A memória é um texto só, visível e editável na aba "O que aprendi". Toda lista nova segue a memória e olha as correções das últimas 8 listas.
+- **Voltar atrás:**
+  - **Desfazer** (na lista): cada edição sua ou ajuste da IA guarda a versão anterior (tabela `versoes`). Desfazer volta uma versão e apaga as correções que aquela mudança tinha registrado, para a IA não aprender com elas.
+  - **Desmarcar tudo**: zera as marcações. Não é correção, a IA não aprende nada com isso.
+  - **Começar de novo**: refaz a lista do zero a partir do pedido, que pode ser corrigido antes. Esquece as correções da lista antiga, mas o Desfazer traz tudo de volta.
+  - **Apagar esta lista**: some do histórico e do aprendizado (fica no banco com status `apagado`).
+  - **Desfazer a última mudança da memória** (aba "O que aprendi"): cada gravação guarda o texto anterior (tabela `memoria_versoes`).
 - **Acesso:** sem login. Cada aparelho guarda uma chave pessoal (`ACESSO`). O primeiro aparelho entra pelo link de acesso; os outros, pelo QR code da aba "Celular". Quem tiver o link entra, então ele não vai para grupo nem para o repositório.
 
 ### Segredos
