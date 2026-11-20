@@ -16,7 +16,7 @@ Mala, churrasco, festa e o planejador com IA num endereço só: https://josemard
 
 ## Pendências
 
-- [ ] Conectar o celular (QR code da aba "Celular" do planejador) para o histórico aparecer lá também
+- [ ] Conectar o celular para o histórico aparecer lá: o link com acesso foi mandado ao grupo Anotações do zap (20/11, 20h21). Abrir esse link no celular conecta. Se o grupo deixar de ser só do Josemar, apagar a mensagem e trocar a chave `ACESSO`
 
 - [ ] Refazer do zero a lista "Floreal com a família, 20/11 a 21/11" (feita antes da correção, ainda traz o Isaque)
 - [ ] Conectar o celular pelo QR code da aba "Celular" e usar na volta de Floreal ("Voltei": o que faltou e o que sobrou)
