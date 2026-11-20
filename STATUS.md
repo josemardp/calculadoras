@@ -1,0 +1,18 @@
+# Status: Calculadoras
+
+Mala, churrasco, festa e o planejador com IA num endereço só: https://josemardp.github.io/calculadoras/
+
+## Onde paramos (20/11/2026)
+
+- Criado o repositório. A mala veio do `mala-de-viagem`, que virou redirecionamento para cá.
+- Churrasco e festa novos, com as regras visíveis em cada página.
+- Planejar com IA no ar: Worker `calculadoras-api` + D1 `calculadoras` na Cloudflare, Gemini 3.8 Flash com reserva automática.
+- A memória da IA começou com as regras da mala antiga e o básico da família. Primeira lista real: Floreal, 20 a 22/11.
+- Testado: lista gerada, marcação, edição, item novo, salvamento na nuvem, aprendizado ("nunca levo pijama" virou regra; correção de um caso só não virou). Tema claro, escuro e celular conferidos.
+
+## Pendências
+
+- [ ] Conectar o celular pelo QR code da aba "Celular" e usar na volta de Floreal ("Voltei": o que faltou e o que sobrou)
+- [ ] Conferir na aba "O que aprendi" os dados da família que a IA recebeu de partida (cidade, nomes, culto)
+- [ ] Ver se o `gemini-3.8-flash` normaliza: em 20/11 estava devolvendo "alta demanda" e a lista saiu pelo 3.5 Flash (o banco guarda o modelo de cada lista, coluna `modelo`)
+- [ ] Ajustar as regras do churrasco e da festa depois do primeiro uso real

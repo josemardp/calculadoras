@@ -1,0 +1,13 @@
+# API do "Planejar com IA". Publica com: npx wrangler deploy (dentro desta pasta api/).
+# O site em si fica no GitHub Pages; este Worker só responde em /api/...
+# Segredos (nunca neste arquivo): GEMINI_API_KEY e ACESSO, via "npx wrangler secret put".
+name = "calculadoras-api"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "calculadoras"
+database_id = "d6594243-cf7b-4da8-afae-b61461bb355b"
+migrations_dir = "migrations"

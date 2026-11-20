@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mala de Viagem</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="../comum.css">
+<style>
+  /* Só o que é da mala: o cadastro de remédio */
+  .med-lista{ display:flex; flex-direction:column; gap:.4rem; margin-bottom:.9rem; }
+  .med-lista:empty{ display:none; }
+  .med-row{
+    display:flex; align-items:center; gap:.6rem;
+    padding:.5rem .7rem;
+    background:var(--bg);
+    border:1px solid var(--line);
+    border-radius:8px;
+  }
+  .med-row .nome{ font-weight:600; }
+  .med-row .meta{ color:var(--muted); font-size:.85rem; margin-left:auto; }
+  .med-row button{
+    border:none; background:none; cursor:pointer;
+    color:var(--critical); font-size:1.1rem; line-height:1;
+    padding:.2rem .35rem; border-radius:6px;
+  }
+  .med-row button:hover{ background:var(--critical-soft); }
+  .med-form{ display:flex; flex-wrap:wrap; gap:.5rem; }
+  .med-form input, .med-form select{
+    flex:1 1 7rem; min-width:0;
+    padding:.55rem .65rem;
+    font:inherit; font-size:.95rem;
+    color:var(--ink); background:var(--surface);
+    border:1px solid var(--line); border-radius:8px;
+  }
+  .med-form input:focus, .med-form select:focus{
+    outline:2px solid var(--accent); outline-offset:1px;
+  }
+  .med-add{
+    flex:0 0 auto;
+    font-family:'Big Shoulders Display', sans-serif;
+    font-weight:800; text-transform:uppercase; letter-spacing:.03em;
+    font-size:.95rem; color:#fff; background:var(--accent);
+    border:none; border-radius:8px; padding:.55rem 1.1rem; cursor:pointer;
+  }
+  .med-add:hover{ filter:brightness(1.08); }
+  .med-vazio{ color:var(--muted); font-size:.88rem; margin:0 0 .9rem; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <a class="voltar" href="../">← Calculadoras</a>
+
+  <header class="masthead">
+    <p class="eyebrow">PADRÃO DE VIAGEM</p>
+    <h1>Mala de Viagem</h1>
+  </header>
+
+  <section class="form-card" aria-label="Dados da viagem">
+    <p class="group-note">Diga quantos dias, manhãs, tardes e noites você vai passar fora de casa. A mala calcula o resto.</p>
+    <div class="field-grid">
+      <label class="field"><span>Dias</span><input type="number" min="0" id="in-dias" value="2"></label>
+      <label class="field"><span>Manhãs</span><input type="number" min="0" id="in-manhas" value="1"></label>
+      <label class="field"><span>Tardes</span><input type="number" min="0" id="in-tardes" value="1"></label>
+      <label class="field"><span>Noites</span><input type="number" min="0" id="in-noites" value="1"></label>
+    </div>
+    <button type="button" class="btn-calc" id="calc">Calcular mala</button>
+  </section>
+
+  <div class="progress-wrap">
+    <div class="progress" aria-live="polite">
+      <div class="progress-track"><div class="progress-fill" id="fill"></div></div>
+      <span class="progress-label" id="progressLabel">0 de 0 prontos</span>
+    </div>
+    <button type="button" class="toggle-done" id="toggleDone" aria-expanded="false" hidden>
+      <span class="chevron" aria-hidden="true">▾</span>
+      <span id="toggleDoneLabel">Ver escondidos</span>
+    </button>
+  </div>
+
+  <section class="group" id="group-roupa">
+    <h2>Roupa</h2>
+    <div id="items-roupa"></div>
+  </section>
+
+  <section class="group critical" id="group-remedio">
+    <h2>Remédio</h2>
+    <p class="group-note">Separe as doses do estoque de casa antes de sair.</p>
+    <div id="items-remedio"></div>
+  </section>
+
+  <section class="group" id="group-med-cad">
+    <h2>Meus remédios</h2>
+    <p class="group-note">
+      Cadastre uma vez e fica salvo <strong>só neste navegador</strong>. Não vai para
+      a internet, não fica no código do site e ninguém mais vê.
+    </p>
+    <div id="med-lista" class="med-lista"></div>
+    <form id="med-form" class="med-form" autocomplete="off">
+      <input type="text" id="med-nome" placeholder="Nome" maxlength="40" required>
+      <input type="text" id="med-dose" placeholder="Dose" maxlength="20">
+      <select id="med-periodo">
+        <option value="manhas">Manhã</option>
+        <option value="noites">Noite</option>
+        <option value="tardes">Tarde</option>
+        <option value="dias">Todo dia</option>
+      </select>
+      <button type="submit" class="med-add">Adicionar</button>
+    </form>
+  </section>
+
+  <section class="group" id="group-docs">
+    <h2>Documento e carro</h2>
+    <div id="items-docs"></div>
+  </section>
+
+  <section class="group" id="group-higiene">
+    <h2>Higiene</h2>
+    <div id="items-higiene"></div>
+  </section>
+
+  <footer class="note">As marcações ficam salvas neste navegador. Mude os números e clique em Calcular para uma nova viagem.</footer>
+
+</div>
+
+<script>
+(function(){
+  var STORAGE_KEY = 'mala-de-viagem-v1';
+
+  var ROUPA_RULES = [
+    { id:'roupa-tectel',  label:'Calça tectel',  qty:function(){ return 1; } },
+    { id:'roupa-jeans',   label:'Calça jeans',   qty:function(){ return 1; } },
+    { id:'roupa-tenis',   label:'Tênis',         qty:function(){ return 1; } },
+    { id:'roupa-havaianas', label:'Chinelo Havaianas', qty:function(){ return 1; } },
+    { id:'roupa-cinta',   label:'Cinta',         qty:function(){ return 1; } },
+    { id:'roupa-sair',    label:'Camiseta de sair',        qty:function(t){ return t.noites > 0 ? t.noites + 1 : 0; } },
+    { id:'roupa-casa',    label:'Camiseta de ficar em casa', qty:function(t){ return t.dias; } },
+    { id:'roupa-cueca',   label:'Cueca',         qty:function(t){ return t.dias > 0 ? 2 * t.dias + 1 : 0; } },
+    { id:'roupa-meia',    label:'Meia branca',   qty:function(t){ return 2 * t.dias; } },
+    { id:'roupa-pijama',  label:'Pijama',        qty:function(t){ return Math.ceil(t.dias / 2); } }
+  ];
+
+  // A lista de remédio NAO fica no código. Ela é cadastrada por quem usa e
+  // guardada só no navegador (localStorage), porque nome e dose de medicamento
+  // são dado de saúde e não entram em arquivo versionado.
+  var MED_KEY = 'mala-de-viagem-remedios-v1';
+  var MEDICAMENTOS = [];
+
+  function carregarRemedios(){
+    try {
+      var salvos = JSON.parse(localStorage.getItem(MED_KEY) || '[]');
+      MEDICAMENTOS = Array.isArray(salvos) ? salvos : [];
+    } catch(e) {
+      MEDICAMENTOS = [];
+    }
+  }
+
+  function salvarRemedios(){
+    try {
+      localStorage.setItem(MED_KEY, JSON.stringify(MEDICAMENTOS));
+    } catch(e) {
+      // Armazenamento bloqueado: a lista vale só enquanto a aba estiver aberta.
+    }
+  }
+
+  var DOCS_FIXOS = [
+    { id:'doc-rg',          label:'RG ou CNH' },
+    { id:'doc-crlv',        label:'Documento do carro (CRLV)' },
+    { id:'doc-combustivel', label:'Combustível verificado' },
+    { id:'doc-carregador',  label:'Carregador de celular' }
+  ];
+
+  var HIGIENE_FIXOS = [
+    { id:'hig-escova',      label:'Escova de dente e pasta' },
+    { id:'hig-desodorante', label:'Desodorante' },
+    { id:'hig-barbeador',   label:'Barbeador' }
+  ];
+
+  var dias = document.getElementById('in-dias');
+  var manhas = document.getElementById('in-manhas');
+  var tardes = document.getElementById('in-tardes');
+  var noites = document.getElementById('in-noites');
+  var calcBtn = document.getElementById('calc');
+  var fill = document.getElementById('fill');
+  var progressLabel = document.getElementById('progressLabel');
+  var toggleBtn = document.getElementById('toggleDone');
+  var toggleLabel = document.getElementById('toggleDoneLabel');
+
+  var containers = {
+    roupa: document.getElementById('items-roupa'),
+    remedio: document.getElementById('items-remedio'),
+    docs: document.getElementById('items-docs'),
+    higiene: document.getElementById('items-higiene')
+  };
+  var groups = {
+    roupa: document.getElementById('group-roupa'),
+    remedio: document.getElementById('group-remedio'),
+    docs: document.getElementById('group-docs'),
+    higiene: document.getElementById('group-higiene')
+  };
+
+  var checkedMap = {};
+  try{
+    var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    if(saved){
+      dias.value = saved.inputs.dias;
+      manhas.value = saved.inputs.manhas;
+      tardes.value = saved.inputs.tardes;
+      noites.value = saved.inputs.noites;
+      checkedMap = saved.checked || {};
+    }
+  }catch(e){ checkedMap = {}; }
+
+  function saveState(trip){
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ inputs: trip, checked: checkedMap }));
+    }catch(e){}
+  }
+
+  function makeItem(id, label, tagText){
+    var wrap = document.createElement('label');
+    wrap.className = 'item';
+    var input = document.createElement('input');
+    input.type = 'checkbox';
+    input.id = id;
+    input.checked = !!checkedMap[id];
+    var box = document.createElement('span');
+    box.className = 'box';
+    box.setAttribute('aria-hidden', 'true');
+    var text = document.createElement('span');
+    text.className = 'text';
+    text.textContent = label;
+    if(tagText){
+      var tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = tagText;
+      text.appendChild(tag);
+    }
+    wrap.appendChild(input);
+    wrap.appendChild(box);
+    wrap.appendChild(text);
+    input.addEventListener('change', function(){
+      checkedMap[id] = input.checked;
+      var trip = readTrip();
+      saveState(trip);
+      updateProgress();
+    });
+    return wrap;
+  }
+
+  function renderGroup(container, group, items){
+    container.innerHTML = '';
+    items.forEach(function(it){
+      container.appendChild(makeItem(it.id, it.label, it.tag));
+    });
+    group.hidden = items.length === 0;
+  }
+
+  function readTrip(){
+    return {
+      dias: Math.max(0, parseInt(dias.value, 10) || 0),
+      manhas: Math.max(0, parseInt(manhas.value, 10) || 0),
+      tardes: Math.max(0, parseInt(tardes.value, 10) || 0),
+      noites: Math.max(0, parseInt(noites.value, 10) || 0)
+    };
+  }
+
+  function calcular(){
+    var trip = readTrip();
+
+    var roupaItens = [];
+    ROUPA_RULES.forEach(function(r){
+      var q = r.qty(trip);
+      if(q > 0) roupaItens.push({ id:r.id, label:r.label, tag: q > 1 ? ('×' + q) : null });
+    });
+    renderGroup(containers.roupa, groups.roupa, roupaItens);
+
+    var medItens = [];
+    MEDICAMENTOS.forEach(function(m){
+      var q = trip[m.periodo];
+      if(q > 0){
+        // A dose é opcional no cadastro, então a etiqueta monta só com o que existe.
+        var partes = [];
+        if(m.dose) partes.push(m.dose);
+        if(q > 1) partes.push('×' + q);
+        medItens.push({ id:m.id, label:m.label, tag: partes.length ? partes.join(' · ') : null });
+      }
+    });
+    renderGroup(containers.remedio, groups.remedio, medItens);
+
+    renderGroup(containers.docs, groups.docs, DOCS_FIXOS);
+    renderGroup(containers.higiene, groups.higiene, HIGIENE_FIXOS);
+
+    saveState(trip);
+    updateProgress();
+  }
+
+  function updateProgress(){
+    var boxes = Array.prototype.slice.call(document.querySelectorAll('.item input[type="checkbox"]'));
+    var checked = boxes.filter(function(b){ return b.checked; }).length;
+    var pct = boxes.length ? (checked / boxes.length) * 100 : 0;
+    fill.style.width = pct + '%';
+    progressLabel.textContent = checked + ' de ' + boxes.length + ' prontos';
+    updateToggle(checked);
+  }
+
+  function updateToggle(checkedCount){
+    if(checkedCount === 0){
+      toggleBtn.hidden = true;
+      return;
+    }
+    toggleBtn.hidden = false;
+    var expanded = document.body.classList.contains('show-done');
+    toggleBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    toggleLabel.textContent = expanded
+      ? 'Esconder os concluídos'
+      : (checkedCount === 1 ? 'Ver o 1 escondido' : ('Ver os ' + checkedCount + ' escondidos'));
+  }
+
+  toggleBtn.addEventListener('click', function(){
+    document.body.classList.toggle('show-done');
+    var boxes = Array.prototype.slice.call(document.querySelectorAll('.item input[type="checkbox"]'));
+    var checked = boxes.filter(function(b){ return b.checked; }).length;
+    updateToggle(checked);
+  });
+
+  // ---- Cadastro de remédio (fica só no navegador de quem usa) ----
+  var medLista   = document.getElementById('med-lista');
+  var medForm    = document.getElementById('med-form');
+  var medNome    = document.getElementById('med-nome');
+  var medDose    = document.getElementById('med-dose');
+  var medPeriodo = document.getElementById('med-periodo');
+
+  var PERIODO_LABEL = { manhas:'manhã', noites:'noite', tardes:'tarde', dias:'todo dia' };
+
+  function renderMedLista(){
+    medLista.innerHTML = '';
+    if(MEDICAMENTOS.length === 0){
+      var vazio = document.createElement('p');
+      vazio.className = 'med-vazio';
+      vazio.textContent = 'Nenhum remédio cadastrado. O grupo "Remédio" só aparece depois que você cadastrar.';
+      medLista.appendChild(vazio);
+      return;
+    }
+    MEDICAMENTOS.forEach(function(m, i){
+      var row = document.createElement('div');
+      row.className = 'med-row';
+
+      var nome = document.createElement('span');
+      nome.className = 'nome';
+      nome.textContent = m.label;
+
+      var meta = document.createElement('span');
+      meta.className = 'meta';
+      meta.textContent = [m.dose, PERIODO_LABEL[m.periodo] || m.periodo]
+        .filter(Boolean).join(' · ');
+
+      var rm = document.createElement('button');
+      rm.type = 'button';
+      rm.textContent = '×';
+      rm.setAttribute('aria-label', 'Remover ' + m.label);
+      rm.addEventListener('click', function(){
+        MEDICAMENTOS.splice(i, 1);
+        salvarRemedios();
+        renderMedLista();
+        calcular();
+      });
+
+      row.appendChild(nome);
+      row.appendChild(meta);
+      row.appendChild(rm);
+      medLista.appendChild(row);
+    });
+  }
+
+  medForm.addEventListener('submit', function(e){
+    e.preventDefault();
+    var nome = medNome.value.trim();
+    if(!nome) return;
+    MEDICAMENTOS.push({
+      id: 'med-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+      label: nome,
+      dose: medDose.value.trim(),
+      periodo: medPeriodo.value
+    });
+    salvarRemedios();
+    medNome.value = '';
+    medDose.value = '';
+    medNome.focus();
+    renderMedLista();
+    calcular();
+  });
+
+  carregarRemedios();
+  renderMedLista();
+
+  calcBtn.addEventListener('click', calcular);
+  calcular();
+})();
+</script>
+</body>
+</html>

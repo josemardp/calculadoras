@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planejar com IA</title>
+<meta name="description" content="Fale para onde vai e quando volta. A IA monta o checklist e aprende com suas correções.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="../comum.css">
+<style>
+  .abas{ display:flex; gap:.4rem; flex-wrap:wrap; }
+  .aba{
+    font-family:'IBM Plex Mono', monospace; font-size:.78rem; font-weight:600;
+    background:var(--surface); color:var(--muted);
+    border:1px solid var(--line); border-radius:999px;
+    padding:.4rem .9rem; cursor:pointer;
+  }
+  .aba[aria-selected="true"]{ background:var(--accent); border-color:var(--accent); color:#fff; }
+  .tela[hidden]{ display:none; }
+  .tela{ display:flex; flex-direction:column; gap:1.25rem; }
+
+  textarea{
+    width:100%; min-height:5.5rem; resize:vertical;
+    font:inherit; font-size:1rem; color:var(--ink);
+    background:var(--bg); border:1px solid var(--line); border-radius:8px;
+    padding:.7rem .8rem;
+  }
+  textarea:focus-visible, .campo:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
+  .campo{
+    font:inherit; font-size:.95rem; color:var(--ink);
+    background:var(--bg); border:1px solid var(--line); border-radius:8px;
+    padding:.5rem .6rem; min-width:0;
+  }
+  .linha{ display:flex; gap:.5rem; align-items:stretch; margin-top:.7rem; }
+  .linha .btn-calc{ flex:1; }
+  .mic{
+    flex:0 0 3.2rem; border-radius:8px; border:1px solid var(--line);
+    background:var(--surface); color:var(--ink); font-size:1.3rem; cursor:pointer;
+  }
+  .mic.ouvindo{ background:var(--critical); border-color:var(--critical); color:#fff; animation:pulsa 1.2s infinite; }
+  @keyframes pulsa{ 50%{ filter:brightness(1.25); } }
+  .exemplos{ display:flex; flex-wrap:wrap; gap:.4rem; margin-top:.8rem; }
+  .exemplos button{
+    font:inherit; font-size:.8rem; color:var(--muted); cursor:pointer;
+    background:transparent; border:1px dashed var(--line); border-radius:999px; padding:.25rem .7rem;
+  }
+
+  .pensando{
+    display:flex; align-items:center; gap:.8rem;
+    background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:1rem 1.2rem;
+    font-size:.95rem; color:var(--muted);
+  }
+  .pensando[hidden]{ display:none; }
+  .giro{ width:1.2rem; height:1.2rem; border:3px solid var(--line); border-top-color:var(--accent); border-radius:50%; animation:gira .8s linear infinite; flex:0 0 auto; }
+  @keyframes gira{ to{ transform:rotate(360deg); } }
+  .erro{ background:var(--critical-soft); color:var(--ink); border-radius:8px; padding:.7rem .9rem; font-size:.92rem; }
+  .erro[hidden]{ display:none; }
+
+  .cab h2{
+    font-family:'Big Shoulders Display', sans-serif; font-weight:900; text-transform:uppercase;
+    font-size:clamp(1.7rem, 7vw, 2.2rem); line-height:1; margin:0 0 .4rem;
+  }
+  .cab p{ margin:0; color:var(--muted); font-size:.95rem; }
+  .clima{ display:flex; gap:.5rem; overflow-x:auto; padding-bottom:.2rem; }
+  .dia{
+    flex:0 0 auto; background:var(--surface); border:1px solid var(--line); border-radius:8px;
+    padding:.45rem .7rem; font-family:'IBM Plex Mono', monospace; font-size:.75rem; color:var(--muted); text-align:center;
+  }
+  .dia b{ display:block; color:var(--ink); font-size:.9rem; }
+  .fatores{ margin:0; padding-left:1.1rem; color:var(--muted); font-size:.9rem; }
+  .perguntas{ background:var(--accent-soft); border-radius:10px; padding:.8rem 1rem; font-size:.92rem; }
+  .perguntas p{ margin:0 0 .4rem; font-weight:600; }
+  .perguntas button{
+    display:block; width:100%; text-align:left; font:inherit; font-size:.9rem; color:var(--ink);
+    background:var(--surface); border:1px solid var(--line); border-radius:7px; padding:.45rem .6rem; margin-top:.35rem; cursor:pointer;
+  }
+
+  .item .acao{
+    margin-left:auto; border:none; background:none; color:var(--muted); cursor:pointer;
+    font-size:.95rem; padding:.1rem .35rem; border-radius:5px;
+  }
+  .item .acao:hover{ background:var(--accent-soft); color:var(--ink); }
+  .item.ia{ grid-template-columns:auto 1fr auto; }
+  .sub{ display:block; font-size:.8rem; color:var(--muted); margin-top:.1rem; }
+  .editor{ display:flex; flex-wrap:wrap; gap:.4rem; padding:.6rem 0; border-bottom:1px solid var(--line); }
+  .editor .campo.nome{ flex:1 1 10rem; }
+  .editor .campo.qtd{ flex:0 0 4.2rem; text-align:center; }
+  .editor .campo.un{ flex:0 0 5rem; }
+  .novo-item{ display:flex; gap:.4rem; margin-top:.7rem; }
+  .novo-item .campo{ flex:1; }
+  .novo-item button, .editor button{
+    font-family:'IBM Plex Mono', monospace; font-size:.75rem; font-weight:600; cursor:pointer;
+    border:1px solid var(--line); background:var(--surface); color:var(--ink); border-radius:7px; padding:.4rem .7rem;
+  }
+  .editor .tirar{ color:var(--critical); }
+
+  .historico{ display:flex; flex-direction:column; gap:.6rem; }
+  .hist{
+    display:flex; align-items:center; gap:.8rem; text-align:left; width:100%; cursor:pointer;
+    background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:.8rem 1rem; font:inherit; color:var(--ink);
+  }
+  .hist:hover{ border-color:var(--accent); }
+  .hist .t{ font-weight:600; }
+  .hist .d{ display:block; font-size:.8rem; color:var(--muted); }
+  .hist .n{ margin-left:auto; font-family:'IBM Plex Mono', monospace; font-size:.75rem; color:var(--muted); white-space:nowrap; }
+  .selo{ font-family:'IBM Plex Mono', monospace; font-size:.65rem; border:1px solid var(--line); border-radius:4px; padding:0 .3rem; margin-left:.35rem; color:var(--muted); }
+
+  #mem-texto{ min-height:22rem; font-family:'IBM Plex Mono', monospace; font-size:.82rem; line-height:1.5; }
+  .mudancas{ background:var(--accent-soft); border-radius:8px; padding:.7rem .9rem; font-size:.9rem; }
+  .mudancas[hidden]{ display:none; }
+  .mudancas ul{ margin:.3rem 0 0; padding-left:1.1rem; }
+  .qr{ display:grid; place-items:center; background:#fff; border-radius:10px; padding:1rem; }
+  .qr svg{ width:min(260px, 80vw); height:auto; }
+  .salvo{ font-family:'IBM Plex Mono', monospace; font-size:.72rem; color:var(--muted); text-align:right; min-height:1em; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <a class="voltar" href="../">← Calculadoras</a>
+
+  <header class="masthead">
+    <p class="eyebrow">FALE E A IA MONTA A LISTA</p>
+    <h1>Planejar com IA</h1>
+  </header>
+
+  <!-- Aparelho sem acesso -->
+  <section class="form-card" id="tela-conectar" hidden>
+    <p class="group-note">Este aparelho ainda não está conectado. Abra o link de acesso, leia o QR code em um aparelho já conectado ou cole o link aqui.</p>
+    <input class="campo" id="cola-chave" type="password" placeholder="Cole o link de acesso" style="width:100%" autocomplete="off">
+    <div class="linha"><button type="button" class="btn-calc" id="btn-conectar">Conectar</button></div>
+  </section>
+
+  <div id="app" hidden>
+    <nav class="abas" role="tablist">
+      <button class="aba" role="tab" data-aba="novo" aria-selected="true">Novo</button>
+      <button class="aba" role="tab" data-aba="plano" aria-selected="false">Lista atual</button>
+      <button class="aba" role="tab" data-aba="historico" aria-selected="false">Histórico</button>
+      <button class="aba" role="tab" data-aba="memoria" aria-selected="false">O que aprendi</button>
+      <button class="aba" role="tab" data-aba="aparelho" aria-selected="false">Celular</button>
+    </nav>
+  </div>
+
+  <div class="pensando" id="pensando" hidden><span class="giro" aria-hidden="true"></span><span id="pensando-txt">Pensando...</span></div>
+  <div class="erro" id="erro" role="alert" hidden></div>
+
+  <!-- Novo -->
+  <section class="tela" id="tela-novo" hidden>
+    <div class="form-card">
+      <p class="group-note">Fale ou escreva: para onde vai, quando sai, quando volta, quem vai e o que vai fazer.</p>
+      <textarea id="pedido" placeholder="Vou pra Floreal hoje à tardinha na casa dos meus pais, volto domingo umas 18h"></textarea>
+      <div class="linha">
+        <button type="button" class="mic" id="mic-pedido" aria-label="Falar">🎤</button>
+        <button type="button" class="btn-calc" id="btn-planejar">Montar a lista</button>
+      </div>
+      <div class="exemplos">
+        <button type="button">Churrasco no sábado para 15 pessoas</button>
+        <button type="button">Aniversário da Melinda, 30 convidados, 4 horas</button>
+        <button type="button">Viagem a São Paulo de segunda a quinta, ônibus</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Lista atual -->
+  <section class="tela" id="tela-plano" hidden>
+    <p class="resumo" id="sem-plano">Nenhuma lista aberta. Monte uma em "Novo" ou abra uma do histórico.</p>
+    <div id="plano-conteudo" hidden>
+      <div class="tela">
+        <div class="cab"><h2 id="p-titulo"></h2><p id="p-resumo"></p></div>
+        <div class="clima" id="p-clima"></div>
+        <ul class="fatores" id="p-fatores"></ul>
+        <div class="perguntas" id="p-perguntas" hidden></div>
+
+        <div class="progress-wrap">
+          <div class="progress">
+            <div class="progress-track"><div class="progress-fill" id="fill"></div></div>
+            <span class="progress-label" id="progressLabel">0 de 0 prontos</span>
+          </div>
+          <div class="acoes">
+            <button type="button" class="btn-sec" id="copiar">Mandar a lista</button>
+            <button type="button" class="toggle-done" id="toggleDone" aria-expanded="false" hidden>
+              <span class="chevron" aria-hidden="true">▾</span>
+              <span id="toggleDoneLabel">Ver marcados</span>
+            </button>
+          </div>
+          <div class="salvo" id="salvo"></div>
+        </div>
+
+        <div id="grupos" class="tela"></div>
+
+        <section class="form-card">
+          <h2 style="font-family:'Big Shoulders Display',sans-serif;text-transform:uppercase;margin:0 0 .3rem">Mudar a lista</h2>
+          <p class="group-note">Ex.: "a família vai junto", "vai ter casamento no sábado", "vou de ônibus".</p>
+          <textarea id="ajuste" style="min-height:3.5rem"></textarea>
+          <div class="linha">
+            <button type="button" class="mic" id="mic-ajuste" aria-label="Falar">🎤</button>
+            <button type="button" class="btn-calc" id="btn-ajustar">Refazer com isso</button>
+          </div>
+        </section>
+
+        <section class="form-card">
+          <h2 style="font-family:'Big Shoulders Display',sans-serif;text-transform:uppercase;margin:0 0 .3rem">Ensinar a IA</h2>
+          <p class="group-note">O que vale para as próximas vezes. Ex.: "nunca levo pijama", "sempre levo o carregador do relógio". O que você muda na lista ela também aprende.</p>
+          <textarea id="ensino" style="min-height:3.5rem"></textarea>
+          <div class="linha">
+            <button type="button" class="mic" id="mic-ensino" aria-label="Falar">🎤</button>
+            <button type="button" class="btn-calc" id="btn-ensinar">Guardar como regra</button>
+          </div>
+          <div class="mudancas" id="mud-plano" hidden></div>
+        </section>
+
+        <section class="form-card">
+          <h2 style="font-family:'Big Shoulders Display',sans-serif;text-transform:uppercase;margin:0 0 .3rem">Voltei</h2>
+          <p class="group-note">Depois da viagem ou do evento: o que faltou e o que sobrou? A IA ajusta a memória.</p>
+          <textarea id="feedback" style="min-height:3.5rem" placeholder="Faltou protetor solar, sobrou cueca"></textarea>
+          <div class="linha">
+            <button type="button" class="mic" id="mic-feedback" aria-label="Falar">🎤</button>
+            <button type="button" class="btn-calc" id="btn-concluir">Concluir e aprender</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- Histórico -->
+  <section class="tela" id="tela-historico" hidden>
+    <div class="historico" id="historico"></div>
+  </section>
+
+  <!-- Memória -->
+  <section class="tela" id="tela-memoria" hidden>
+    <div class="mudancas" id="mud-memoria" hidden></div>
+    <div class="form-card">
+      <p class="group-note">É isto que a IA sabe sobre vocês e segue em toda lista. Pode editar à vontade.</p>
+      <textarea id="mem-texto"></textarea>
+      <div class="linha"><button type="button" class="btn-calc" id="btn-mem">Salvar a memória</button></div>
+      <p class="salvo" id="mem-quando"></p>
+    </div>
+  </section>
+
+  <!-- Conectar outro aparelho -->
+  <section class="tela" id="tela-aparelho" hidden>
+    <div class="form-card">
+      <p class="group-note">Leia com a câmera do celular. Ele abre o planejador já conectado, com o mesmo histórico deste aparelho.</p>
+      <div class="qr" id="qr"></div>
+      <div class="linha"><button type="button" class="btn-sec" id="btn-copiar-link">Copiar o link</button><button type="button" class="btn-sec" id="btn-sair">Desconectar este aparelho</button></div>
+      <p class="group-note" style="margin-top:1rem">Quem tiver este link entra no seu planejador. Não mande em grupo.</p>
+    </div>
+  </section>
+
+  <footer class="note">Tudo fica salvo na nuvem e aparece igual no celular e no PC.</footer>
+</div>
+
+<script>
+(function(){
+  var API = 'https://calculadoras-api.josemardp.workers.dev/api/';
+  var K_CHAVE = 'calc-ia-chave', K_ULTIMO = 'calc-ia-ultimo';
+  var $ = function(id){ return document.getElementById(id); };
+
+  function ler(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function gravar(k, v){ try{ v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); }catch(e){} }
+
+  /* ---------- Acesso ---------- */
+  var chave = null;
+  var m = location.hash.match(/chave=([A-Za-z0-9_\-]+)/);
+  if(m){ gravar(K_CHAVE, m[1]); history.replaceState(null, '', location.pathname + location.search); }
+  chave = ler(K_CHAVE);
+  // Sem armazenamento (aba anônima), a chave vale enquanto a página estiver aberta.
+  if(!chave && m) chave = m[1];
+
+  function linkAcesso(){ return location.origin + location.pathname + '#chave=' + chave; }
+
+  /* ---------- API ---------- */
+  var ocupado = 0;
+  function api(caminho, metodo, dados, aviso){
+    if(aviso){ ocupado++; $('pensando-txt').textContent = aviso; $('pensando').hidden = false; }
+    $('erro').hidden = true;
+    return fetch(API + caminho, {
+      method: metodo || 'GET',
+      headers: { 'Authorization': 'Bearer ' + chave, 'Content-Type': 'application/json' },
+      body: dados ? JSON.stringify(dados) : undefined
+    }).then(function(r){
+      return r.json().catch(function(){ return {}; }).then(function(j){
+        if(r.status === 401){ desconectar(); throw new Error(j.erro || 'Aparelho não conectado'); }
+        if(!r.ok) throw new Error(j.erro || ('Erro ' + r.status));
+        return j;
+      });
+    }).finally(function(){
+      if(aviso){ ocupado--; if(!ocupado) $('pensando').hidden = true; }
+    });
+  }
+  function mostrarErro(e){ $('erro').textContent = e.message || String(e); $('erro').hidden = false; }
+
+  /* ---------- Abas ---------- */
+  var abaAtual = 'novo';
+  function abrirAba(nome){
+    abaAtual = nome;
+    document.querySelectorAll('.aba').forEach(function(b){ b.setAttribute('aria-selected', b.dataset.aba === nome ? 'true' : 'false'); });
+    ['novo', 'plano', 'historico', 'memoria', 'aparelho'].forEach(function(t){ $('tela-' + t).hidden = t !== nome; });
+    if(nome === 'historico') carregarHistorico();
+    if(nome === 'memoria') carregarMemoria();
+    if(nome === 'aparelho') desenharQR();
+    if(nome === 'plano' && plano) recarregarPlano();
+  }
+  document.querySelectorAll('.aba').forEach(function(b){ b.addEventListener('click', function(){ abrirAba(b.dataset.aba); }); });
+
+  /* ---------- Voz ---------- */
+  var Reconhecer = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var ouvindo = null;
+  function ligarMic(botaoId, campoId){
+    var b = $(botaoId);
+    if(!Reconhecer){ b.hidden = true; return; }
+    b.addEventListener('click', function(){
+      if(ouvindo){ ouvindo.stop(); return; }
+      var r = new Reconhecer();
+      r.lang = 'pt-BR'; r.interimResults = true; r.continuous = true;
+      var base = $(campoId).value ? $(campoId).value.trim() + ' ' : '';
+      r.onresult = function(ev){
+        var txt = '';
+        for(var i = 0; i < ev.results.length; i++) txt += ev.results[i][0].transcript;
+        $(campoId).value = base + txt;
+      };
+      r.onend = function(){ b.classList.remove('ouvindo'); ouvindo = null; };
+      r.onerror = function(ev){ if(ev.error === 'not-allowed') mostrarErro('Libere o microfone para este site nas configurações do navegador.'); };
+      ouvindo = r; b.classList.add('ouvindo'); r.start();
+    });
+  }
+  ligarMic('mic-pedido', 'pedido'); ligarMic('mic-ajuste', 'ajuste'); ligarMic('mic-ensino', 'ensino'); ligarMic('mic-feedback', 'feedback');
+
+  /* ---------- Plano ---------- */
+  var plano = null, sujo = false, timerSalvar = null;
+
+  function fmtQtd(i){
+    if(!i.qtd) return '';
+    var n = String(i.qtd).replace('.', ',');
+    var u = (i.unidade || '').trim();
+    if(!u || u === 'un') return i.qtd === 1 ? '' : '×' + n;
+    return n + ' ' + u;
+  }
+
+  function abrirPlano(p){
+    plano = p; sujo = false;
+    gravar(K_ULTIMO, p.id);
+    desenharPlano();
+    abrirAba('plano');
+  }
+
+  function desenharPlano(){
+    $('sem-plano').hidden = !!plano;
+    $('plano-conteudo').hidden = !plano;
+    if(!plano) return;
+    var L = plano.lista;
+    $('p-titulo').textContent = plano.titulo;
+    $('p-resumo').textContent = L.resumo || plano.pedido;
+
+    var cl = $('p-clima'); cl.innerHTML = '';
+    var c = plano.contexto && plano.contexto.clima;
+    if(c && c.dias){
+      c.dias.forEach(function(d){
+        var el = document.createElement('div'); el.className = 'dia';
+        var dt = new Date(d.data + 'T12:00:00');
+        var nome = dt.toLocaleDateString('pt-BR', { weekday:'short', day:'2-digit' });
+        el.innerHTML = '<span></span><b></b><span></span>';
+        el.children[0].textContent = nome;
+        el.children[1].textContent = d.min + '° a ' + d.max + '°';
+        el.children[2].textContent = 'chuva ' + (d.chuva == null ? '?' : d.chuva) + '%';
+        cl.appendChild(el);
+      });
+    }
+
+    var fat = $('p-fatores'); fat.innerHTML = '';
+    (L.fatores || []).forEach(function(f){ var li = document.createElement('li'); li.textContent = f; fat.appendChild(li); });
+
+    var per = $('p-perguntas'); per.innerHTML = '';
+    if((L.perguntas || []).length){
+      var t = document.createElement('p'); t.textContent = 'A IA ficou na dúvida. Toque para responder:'; per.appendChild(t);
+      L.perguntas.forEach(function(q){
+        var b = document.createElement('button'); b.type = 'button'; b.textContent = q;
+        b.addEventListener('click', function(){ $('ajuste').value = q + ' '; $('ajuste').focus(); $('ajuste').scrollIntoView({ block:'center' }); });
+        per.appendChild(b);
+      });
+      per.hidden = false;
+    } else per.hidden = true;
+
+    var raiz = $('grupos'); raiz.innerHTML = '';
+    L.grupos.forEach(function(g, gi){
+      var sec = document.createElement('section'); sec.className = 'group' + (/rem[eé]dio/i.test(g.titulo) ? ' critical' : '');
+      var h = document.createElement('h2'); h.textContent = g.titulo; sec.appendChild(h);
+      g.itens.forEach(function(it, ii){ sec.appendChild(linhaItem(it, gi, ii)); });
+      var novo = document.createElement('form'); novo.className = 'novo-item';
+      novo.innerHTML = '<input class="campo" placeholder="Acrescentar item" maxlength="60"><button type="submit">+</button>';
+      novo.addEventListener('submit', function(ev){
+        ev.preventDefault();
+        var v = novo.querySelector('input').value.trim(); if(!v) return;
+        var mm = v.match(/^(\d+(?:[.,]\d+)?)\s+(.*)$/);
+        g.itens.push({ id: 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), nome: mm ? mm[2] : v, qtd: mm ? parseFloat(mm[1].replace(',', '.')) : 0, unidade: '', quem: '', motivo: '', marcado: false, origem: 'voce' });
+        mudou(); desenharPlano();
+      });
+      sec.appendChild(novo);
+      raiz.appendChild(sec);
+    });
+    progresso();
+  }
+
+  function linhaItem(it, gi, ii){
+    var wrap = document.createElement('label'); wrap.className = 'item ia';
+    var input = document.createElement('input'); input.type = 'checkbox'; input.checked = !!it.marcado;
+    var box = document.createElement('span'); box.className = 'box'; box.setAttribute('aria-hidden', 'true');
+    var text = document.createElement('span'); text.className = 'text'; text.textContent = it.nome;
+    var q = fmtQtd(it);
+    if(q){ var tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = q; text.appendChild(tag); }
+    var pessoas = (plano.contexto && plano.contexto.extraido && plano.contexto.extraido.pessoas) || [];
+    var extra = [pessoas.length > 1 ? it.quem : '', it.motivo].filter(Boolean).join(' · ');
+    if(extra){ var s = document.createElement('span'); s.className = 'sub'; s.textContent = extra; text.appendChild(s); }
+    var ed = document.createElement('button'); ed.type = 'button'; ed.className = 'acao'; ed.textContent = '✎'; ed.setAttribute('aria-label', 'Editar ' + it.nome);
+    ed.addEventListener('click', function(ev){ ev.preventDefault(); ev.stopPropagation(); wrap.replaceWith(editorItem(it, gi, ii)); });
+    wrap.appendChild(input); wrap.appendChild(box); wrap.appendChild(text); wrap.appendChild(ed);
+    input.addEventListener('change', function(){ it.marcado = input.checked; mudou(); progresso(); });
+    return wrap;
+  }
+
+  function editorItem(it, gi, ii){
+    var f = document.createElement('form'); f.className = 'editor';
+    f.innerHTML = '<input class="campo nome" maxlength="60"><input class="campo qtd" inputmode="decimal"><input class="campo un" placeholder="unid." maxlength="10"><button type="submit">Salvar</button><button type="button" class="tirar">Tirar</button>';
+    var c = f.querySelectorAll('input');
+    c[0].value = it.nome; c[1].value = it.qtd ? String(it.qtd).replace('.', ',') : ''; c[2].value = it.unidade || '';
+    f.addEventListener('submit', function(ev){
+      ev.preventDefault();
+      it.nome = c[0].value.trim() || it.nome;
+      it.qtd = parseFloat(c[1].value.replace(',', '.')) || 0;
+      it.unidade = c[2].value.trim();
+      mudou(); desenharPlano();
+    });
+    f.querySelector('.tirar').addEventListener('click', function(){
+      plano.lista.grupos[gi].itens.splice(ii, 1);
+      plano.lista.grupos = plano.lista.grupos.filter(function(g){ return g.itens.length; });
+      mudou(); desenharPlano();
+    });
+    setTimeout(function(){ c[1].focus(); }, 0);
+    return f;
+  }
+
+  function progresso(){
+    var itens = plano ? plano.lista.grupos.reduce(function(a, g){ return a.concat(g.itens); }, []) : [];
+    var feitos = itens.filter(function(i){ return i.marcado; }).length;
+    $('fill').style.width = (itens.length ? feitos / itens.length * 100 : 0) + '%';
+    $('progressLabel').textContent = feitos + ' de ' + itens.length + ' prontos';
+    var t = $('toggleDone');
+    if(!feitos){ t.hidden = true; return; }
+    t.hidden = false;
+    var aberto = document.body.classList.contains('show-done');
+    t.setAttribute('aria-expanded', aberto ? 'true' : 'false');
+    $('toggleDoneLabel').textContent = aberto ? 'Esconder os marcados' : (feitos === 1 ? 'Ver o 1 marcado' : 'Ver os ' + feitos + ' marcados');
+  }
+  $('toggleDone').addEventListener('click', function(){ document.body.classList.toggle('show-done'); progresso(); });
+
+  function mudou(){
+    sujo = true;
+    $('salvo').textContent = 'salvando...';
+    clearTimeout(timerSalvar);
+    timerSalvar = setTimeout(salvar, 700);
+  }
+  function salvar(){
+    if(!plano || !sujo) return Promise.resolve();
+    sujo = false;
+    var id = plano.id;
+    return api('planos/' + id, 'PUT', { lista: { grupos: plano.lista.grupos } })
+      .then(function(r){ if(plano && plano.id === id) plano.atualizado_em = r.atualizado_em; $('salvo').textContent = 'salvo na nuvem'; })
+      .catch(function(e){ sujo = true; $('salvo').textContent = 'sem conexão, tento de novo'; setTimeout(salvar, 5000); });
+  }
+
+  // Sincronia: ao voltar para a aba, puxa o que o outro aparelho mudou.
+  function recarregarPlano(){
+    if(!plano || sujo) return;
+    api('planos/' + plano.id).then(function(p){
+      if(sujo || !plano || p.id !== plano.id) return;
+      if(p.atualizado_em !== plano.atualizado_em){ plano = p; desenharPlano(); }
+    }).catch(function(){});
+  }
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState === 'visible'){ if(abaAtual === 'plano') recarregarPlano(); if(abaAtual === 'historico') carregarHistorico(); }
+    else salvar();
+  });
+  setInterval(function(){ if(document.visibilityState === 'visible' && abaAtual === 'plano') recarregarPlano(); }, 20000);
+
+  $('copiar').addEventListener('click', function(){
+    if(!plano) return;
+    var linhas = ['*' + plano.titulo + '*'];
+    plano.lista.grupos.forEach(function(g){
+      linhas.push('', '*' + g.titulo + '*');
+      g.itens.forEach(function(i){ var q = fmtQtd(i); linhas.push((i.marcado ? '✅ ' : '- ') + i.nome + (q ? ' ' + q : '') + (i.quem ? ' (' + i.quem + ')' : '')); });
+    });
+    var txt = linhas.join('\n'), b = this;
+    if(navigator.share){ navigator.share({ title: plano.titulo, text: txt }).catch(function(){}); return; }
+    if(navigator.clipboard) navigator.clipboard.writeText(txt).then(function(){ b.textContent = 'Copiado'; setTimeout(function(){ b.textContent = 'Mandar a lista'; }, 1800); });
+  });
+
+  /* ---------- Ações com IA ---------- */
+  var frases = ['Lendo o pedido...', 'Olhando a previsão do tempo...', 'Conferindo o que você já me ensinou...', 'Montando a lista...', 'Quase lá...'];
+  function girarFrases(){
+    var i = 0;
+    $('pensando-txt').textContent = frases[0];
+    var t = setInterval(function(){ i = Math.min(i + 1, frases.length - 1); if(!$('pensando').hidden) $('pensando-txt').textContent = frases[i]; }, 7000);
+    return function(){ clearInterval(t); };
+  }
+
+  $('btn-planejar').addEventListener('click', function(){
+    var pedido = $('pedido').value.trim();
+    if(!pedido){ $('pedido').focus(); return; }
+    if(ouvindo) ouvindo.stop();
+    var b = this; b.disabled = true;
+    var parar;
+    api('planejar', 'POST', { pedido: pedido }, frases[0])
+      .then(function(p){ $('pedido').value = ''; abrirPlano(p); })
+      .catch(mostrarErro)
+      .finally(function(){ b.disabled = false; parar && parar(); });
+    parar = girarFrases();
+  });
+  document.querySelectorAll('.exemplos button').forEach(function(b){ b.addEventListener('click', function(){ $('pedido').value = b.textContent; $('pedido').focus(); }); });
+
+  $('btn-ajustar').addEventListener('click', function(){
+    var t = $('ajuste').value.trim(); if(!t || !plano) return;
+    var b = this; b.disabled = true;
+    salvar().then(function(){ return api('planos/' + plano.id + '/ajustar', 'POST', { texto: t }, 'Refazendo a lista...'); })
+      .then(function(p){ $('ajuste').value = ''; plano = p; desenharPlano(); window.scrollTo({ top: 0, behavior: 'smooth' }); })
+      .catch(mostrarErro).finally(function(){ b.disabled = false; });
+  });
+
+  function mostrarMudancas(el, r){
+    el.innerHTML = '';
+    var p = document.createElement('strong'); p.textContent = 'Aprendi:'; el.appendChild(p);
+    var ul = document.createElement('ul');
+    (r.mudancas && r.mudancas.length ? r.mudancas : ['Memória revisada.']).forEach(function(m){ var li = document.createElement('li'); li.textContent = m; ul.appendChild(li); });
+    el.appendChild(ul); el.hidden = false;
+  }
+
+  $('btn-ensinar').addEventListener('click', function(){
+    var t = $('ensino').value.trim(); if(!t) return;
+    var b = this; b.disabled = true;
+    salvar().then(function(){ return api('aprender', 'POST', { texto: t, plano_id: plano && plano.id }, 'Guardando na memória...'); })
+      .then(function(r){ $('ensino').value = ''; mostrarMudancas($('mud-plano'), r); })
+      .catch(mostrarErro).finally(function(){ b.disabled = false; });
+  });
+
+  $('btn-concluir').addEventListener('click', function(){
+    if(!plano) return;
+    var b = this; b.disabled = true;
+    salvar().then(function(){ return api('planos/' + plano.id + '/concluir', 'POST', { feedback: $('feedback').value.trim() }, 'Aprendendo com esta viagem...'); })
+      .then(function(r){ $('feedback').value = ''; plano.status = 'concluido'; abrirAba('memoria'); mostrarMudancas($('mud-memoria'), r); })
+      .catch(mostrarErro).finally(function(){ b.disabled = false; });
+  });
+
+  /* ---------- Histórico ---------- */
+  function carregarHistorico(){
+    api('planos').then(function(lista){
+      var h = $('historico'); h.innerHTML = '';
+      if(!lista.length){ h.innerHTML = '<p class="resumo">Nada ainda. A primeira lista aparece aqui.</p>'; return; }
+      lista.forEach(function(p){
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'hist';
+        var dt = new Date(p.criado_em).toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit', year:'numeric' });
+        b.innerHTML = '<span><span class="t"></span><span class="d"></span></span><span class="n"></span>';
+        b.querySelector('.t').textContent = p.titulo;
+        if(p.status === 'concluido'){ var s = document.createElement('span'); s.className = 'selo'; s.textContent = 'concluída'; b.querySelector('.t').appendChild(s); }
+        b.querySelector('.d').textContent = dt;
+        b.querySelector('.n').textContent = p.feitos + '/' + p.total;
+        b.addEventListener('click', function(){ api('planos/' + p.id, 'GET', null, 'Abrindo...').then(abrirPlano).catch(mostrarErro); });
+        h.appendChild(b);
+      });
+    }).catch(mostrarErro);
+  }
+
+  /* ---------- Memória ---------- */
+  function carregarMemoria(){
+    api('memoria').then(function(m){
+      $('mem-texto').value = m.texto || '';
+      $('mem-quando').textContent = m.atualizado_em ? 'atualizada em ' + new Date(m.atualizado_em).toLocaleString('pt-BR') : '';
+    }).catch(mostrarErro);
+  }
+  $('btn-mem').addEventListener('click', function(){
+    api('memoria', 'PUT', { texto: $('mem-texto').value }, 'Salvando...').then(function(m){
+      $('mem-quando').textContent = 'salva em ' + new Date(m.atualizado_em).toLocaleString('pt-BR');
+      $('mud-memoria').hidden = true;
+    }).catch(mostrarErro);
+  });
+
+  /* ---------- Aparelhos ---------- */
+  var qrCarregado = false;
+  function desenharQR(){
+    function pinta(){ var q = qrcode(0, 'M'); q.addData(linkAcesso()); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
+    if(window.qrcode) return pinta();
+    if(qrCarregado) return;
+    qrCarregado = true;
+    var s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
+    s.onload = pinta;
+    s.onerror = function(){ $('qr').textContent = 'Não carregou o QR code. Use "Copiar o link".'; };
+    document.head.appendChild(s);
+  }
+  $('btn-copiar-link').addEventListener('click', function(){
+    var b = this;
+    if(navigator.clipboard) navigator.clipboard.writeText(linkAcesso()).then(function(){ b.textContent = 'Copiado'; setTimeout(function(){ b.textContent = 'Copiar o link'; }, 1800); });
+  });
+  $('btn-sair').addEventListener('click', function(){ desconectar(); });
+
+  function desconectar(){
+    gravar(K_CHAVE, null); chave = null;
+    $('app').hidden = true;
+    ['novo', 'plano', 'historico', 'memoria', 'aparelho'].forEach(function(t){ $('tela-' + t).hidden = true; });
+    $('tela-conectar').hidden = false;
+  }
+  $('btn-conectar').addEventListener('click', function(){
+    var v = $('cola-chave').value.trim();
+    var mm = v.match(/chave=([A-Za-z0-9_\-]+)/);
+    var k = mm ? mm[1] : (/^[A-Za-z0-9_\-]{20,}$/.test(v) ? v : null);
+    if(!k){ mostrarErro('Isso não parece o link de acesso.'); return; }
+    gravar(K_CHAVE, k); chave = k; $('cola-chave').value = '';
+    iniciar();
+  });
+
+  /* ---------- Início ---------- */
+  function iniciar(){
+    if(!chave){ desconectar(); return; }
+    $('tela-conectar').hidden = true;
+    $('app').hidden = false;
+    abrirAba('novo');
+    var ultimo = ler(K_ULTIMO);
+    if(ultimo){
+      api('planos/' + ultimo).then(function(p){ if(p.status !== 'concluido') abrirPlano(p); }).catch(function(){ gravar(K_ULTIMO, null); });
+    }
+  }
+  iniciar();
+})();
+</script>
+</body>
+</html>
