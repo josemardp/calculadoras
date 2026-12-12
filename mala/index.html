@@ -3,416 +3,74 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mala de Viagem</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="../comum.css">
+<title>Calculadoras: agora é com o Coral</title>
+<meta name="description" content="As Calculadoras foram aposentadas. Mala, churrasco, festa e o planejador agora são do Coral, pelo Telegram.">
+<meta name="robots" content="noindex">
 <style>
-  /* Só o que é da mala: o cadastro de remédio */
-  .med-lista{ display:flex; flex-direction:column; gap:.4rem; margin-bottom:.9rem; }
-  .med-lista:empty{ display:none; }
-  .med-row{
-    display:flex; align-items:center; gap:.6rem;
-    padding:.5rem .7rem;
-    background:var(--bg);
-    border:1px solid var(--line);
-    border-radius:8px;
-  }
-  .med-row .nome{ font-weight:600; }
-  .med-row .meta{ color:var(--muted); font-size:.85rem; margin-left:auto; }
-  .med-row button{
-    border:none; background:none; cursor:pointer;
-    color:var(--critical); font-size:1.1rem; line-height:1;
-    padding:.2rem .35rem; border-radius:6px;
-  }
-  .med-row button:hover{ background:var(--critical-soft); }
-  .med-form{ display:flex; flex-wrap:wrap; gap:.5rem; }
-  .med-form input, .med-form select{
-    flex:1 1 7rem; min-width:0;
-    padding:.55rem .65rem;
-    font:inherit; font-size:.95rem;
-    color:var(--ink); background:var(--surface);
-    border:1px solid var(--line); border-radius:8px;
-  }
-  .med-form input:focus, .med-form select:focus{
-    outline:2px solid var(--accent); outline-offset:1px;
-  }
-  .med-add{
-    flex:0 0 auto;
-    font-family:'Big Shoulders Display', sans-serif;
-    font-weight:800; text-transform:uppercase; letter-spacing:.03em;
-    font-size:.95rem; color:#fff; background:var(--accent);
-    border:none; border-radius:8px; padding:.55rem 1.1rem; cursor:pointer;
-  }
-  .med-add:hover{ filter:brightness(1.08); }
-  .med-vazio{ color:var(--muted); font-size:.88rem; margin:0 0 .9rem; }
+:root{ --bg:#F2F3EE; --surface:#FFFFFF; --ink:#23251E; --muted:#6E7166; --line:#DCDDD3; --accent:#C1631F; --accent-soft:#F1DDC4; }
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#181A16; --surface:#212319; --ink:#EDEEE6; --muted:#9A9D8F; --line:#34362C; --accent:#E38A46; --accent-soft:#3B2C1B; }
+}
+*{ box-sizing:border-box; }
+html,body{ background:var(--bg); color:var(--ink); margin:0; }
+body{ font-family:system-ui, -apple-system, "Segoe UI", sans-serif; padding:40px 18px; line-height:1.5; }
+.page{ max-width:560px; margin-inline:auto; display:flex; flex-direction:column; gap:1.5rem; }
+.eyebrow{ font:600 .75rem/1 ui-monospace, "Cascadia Mono", monospace; letter-spacing:.12em; color:var(--accent); margin:0 0 .6rem; }
+h1{ font-size:2.2rem; line-height:1.05; margin:0; letter-spacing:-.01em; }
+p{ margin:0; }
+.lead{ font-size:1.05rem; color:var(--muted); }
+.box{ background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:18px 20px; }
+.box h2{ font-size:1rem; margin:0 0 .75rem; }
+ul{ margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:.55rem; }
+.fala li{ background:var(--accent-soft); border-radius:12px 12px 12px 4px; padding:.55rem .8rem; width:fit-content; max-width:100%; }
+.remedios li{ display:flex; justify-content:space-between; gap:1rem; border-bottom:1px solid var(--line); padding-bottom:.5rem; }
+.remedios li:last-child{ border-bottom:0; padding-bottom:0; }
+.meta{ color:var(--muted); font-size:.9rem; text-align:right; }
+.nota{ color:var(--muted); font-size:.88rem; margin-top:.9rem; }
 </style>
 </head>
 <body>
-<div class="page">
-
-  <a class="voltar" href="../">← Calculadoras</a>
-
-  <header class="masthead">
-    <p class="eyebrow">PADRÃO DE VIAGEM</p>
-    <h1>Mala de Viagem</h1>
+<main class="page">
+  <header>
+    <p class="eyebrow">APOSENTADA EM 12/12/2026</p>
+    <h1>Agora é com o Coral</h1>
   </header>
 
-  <section class="form-card" aria-label="Dados da viagem">
-    <p class="group-note">Diga quantos dias, manhãs, tardes e noites você vai passar fora de casa. A mala calcula o resto.</p>
-    <div class="field-grid">
-      <label class="field"><span>Dias</span><input type="number" min="0" id="in-dias" value="2"></label>
-      <label class="field"><span>Manhãs</span><input type="number" min="0" id="in-manhas" value="1"></label>
-      <label class="field"><span>Tardes</span><input type="number" min="0" id="in-tardes" value="1"></label>
-      <label class="field"><span>Noites</span><input type="number" min="0" id="in-noites" value="1"></label>
-    </div>
-    <button type="button" class="btn-calc" id="calc">Calcular mala</button>
+  <p class="lead">Mala, churrasco, festa e o planejador com IA passaram para o Coral. Ele faz as mesmas contas, olha o clima e a sua agenda e aprende com o que você corrige. É só mandar no Telegram, do jeito que você fala.</p>
+
+  <section class="box">
+    <h2>Exemplos</h2>
+    <ul class="fala">
+      <li>vou pra Floreal sábado à tarde, volto domingo 18h</li>
+      <li>churrasco pra 8 adultos e 3 crianças, das 12h às 20h</li>
+      <li>festa da Melinda, 25 adultos e 15 crianças, 4 horas</li>
+      <li>voltei: faltou toalha, sobrou camiseta</li>
+    </ul>
   </section>
 
-  <div class="progress-wrap">
-    <div class="progress" aria-live="polite">
-      <div class="progress-track"><div class="progress-fill" id="fill"></div></div>
-      <span class="progress-label" id="progressLabel">0 de 0 prontos</span>
-    </div>
-    <button type="button" class="toggle-done" id="toggleDone" aria-expanded="false" hidden>
-      <span class="chevron" aria-hidden="true">▾</span>
-      <span id="toggleDoneLabel">Ver escondidos</span>
-    </button>
-  </div>
-
-  <section class="group" id="group-roupa">
-    <h2>Roupa</h2>
-    <div id="items-roupa"></div>
+  <section class="box" id="remedios" hidden>
+    <h2>Remédios salvos neste aparelho</h2>
+    <ul class="remedios" id="lista-remedios"></ul>
+    <p class="nota">Esta lista nunca saiu deste aparelho, nem foi para o Coral. Anote onde preferir: ela some se os dados do navegador forem limpos.</p>
   </section>
-
-  <section class="group critical" id="group-remedio" data-privado>
-    <h2>Remédio</h2>
-    <p class="group-note">Separe as doses do estoque de casa antes de sair. Esta parte não entra no histórico da nuvem.</p>
-    <div id="items-remedio"></div>
-  </section>
-
-  <section class="group" id="group-med-cad">
-    <h2>Meus remédios</h2>
-    <p class="group-note">
-      Cadastre uma vez e fica salvo <strong>só neste navegador</strong>. Não vai para
-      a internet, não fica no código do site e ninguém mais vê.
-    </p>
-    <div id="med-lista" class="med-lista"></div>
-    <form id="med-form" class="med-form" autocomplete="off">
-      <input type="text" id="med-nome" placeholder="Nome" maxlength="40" required>
-      <input type="text" id="med-dose" placeholder="Dose" maxlength="20">
-      <select id="med-periodo">
-        <option value="manhas">Manhã</option>
-        <option value="noites">Noite</option>
-        <option value="tardes">Tarde</option>
-        <option value="dias">Todo dia</option>
-      </select>
-      <button type="submit" class="med-add">Adicionar</button>
-    </form>
-  </section>
-
-  <section class="group" id="group-docs">
-    <h2>Documento e carro</h2>
-    <div id="items-docs"></div>
-  </section>
-
-  <section class="group" id="group-higiene">
-    <h2>Higiene</h2>
-    <div id="items-higiene"></div>
-  </section>
-
-  <footer class="note">As marcações ficam salvas neste navegador e o cálculo vai para o histórico. Os remédios não vão: ficam só aqui. Mude os números e clique em Calcular para uma nova viagem.</footer>
-
-</div>
-
-<script src="../nuvem.js"></script>
+</main>
 <script>
 (function(){
-  var STORAGE_KEY = 'mala-de-viagem-v1';
-
-  var ROUPA_RULES = [
-    { id:'roupa-tectel',  label:'Calça tectel',  qty:function(){ return 1; } },
-    { id:'roupa-jeans',   label:'Calça jeans',   qty:function(){ return 1; } },
-    { id:'roupa-tenis',   label:'Tênis',         qty:function(){ return 1; } },
-    { id:'roupa-havaianas', label:'Chinelo Havaianas', qty:function(){ return 1; } },
-    { id:'roupa-cinta',   label:'Cinta',         qty:function(){ return 1; } },
-    { id:'roupa-sair',    label:'Camiseta de sair',        qty:function(t){ return t.noites > 0 ? t.noites + 1 : 0; } },
-    { id:'roupa-casa',    label:'Camiseta de ficar em casa', qty:function(t){ return t.dias; } },
-    { id:'roupa-cueca',   label:'Cueca',         qty:function(t){ return t.dias > 0 ? 2 * t.dias + 1 : 0; } },
-    { id:'roupa-meia',    label:'Meia branca',   qty:function(t){ return 2 * t.dias; } },
-    { id:'roupa-pijama',  label:'Pijama',        qty:function(t){ return Math.ceil(t.dias / 2); } }
-  ];
-
-  // A lista de remédio NAO fica no código. Ela é cadastrada por quem usa e
-  // guardada só no navegador (localStorage), porque nome e dose de medicamento
-  // são dado de saúde e não entram em arquivo versionado.
-  var MED_KEY = 'mala-de-viagem-remedios-v1';
-  var MEDICAMENTOS = [];
-
-  function carregarRemedios(){
-    try {
-      var salvos = JSON.parse(localStorage.getItem(MED_KEY) || '[]');
-      MEDICAMENTOS = Array.isArray(salvos) ? salvos : [];
-    } catch(e) {
-      MEDICAMENTOS = [];
-    }
-  }
-
-  function salvarRemedios(){
-    try {
-      localStorage.setItem(MED_KEY, JSON.stringify(MEDICAMENTOS));
-    } catch(e) {
-      // Armazenamento bloqueado: a lista vale só enquanto a aba estiver aberta.
-    }
-  }
-
-  var DOCS_FIXOS = [
-    { id:'doc-rg',          label:'RG ou CNH' },
-    { id:'doc-crlv',        label:'Documento do carro (CRLV)' },
-    { id:'doc-combustivel', label:'Combustível verificado' },
-    { id:'doc-carregador',  label:'Carregador de celular' }
-  ];
-
-  var HIGIENE_FIXOS = [
-    { id:'hig-escova',      label:'Escova de dente e pasta' },
-    { id:'hig-desodorante', label:'Desodorante' },
-    { id:'hig-barbeador',   label:'Barbeador' }
-  ];
-
-  var dias = document.getElementById('in-dias');
-  var manhas = document.getElementById('in-manhas');
-  var tardes = document.getElementById('in-tardes');
-  var noites = document.getElementById('in-noites');
-  var calcBtn = document.getElementById('calc');
-  var fill = document.getElementById('fill');
-  var progressLabel = document.getElementById('progressLabel');
-  var toggleBtn = document.getElementById('toggleDone');
-  var toggleLabel = document.getElementById('toggleDoneLabel');
-
-  var containers = {
-    roupa: document.getElementById('items-roupa'),
-    remedio: document.getElementById('items-remedio'),
-    docs: document.getElementById('items-docs'),
-    higiene: document.getElementById('items-higiene')
-  };
-  var groups = {
-    roupa: document.getElementById('group-roupa'),
-    remedio: document.getElementById('group-remedio'),
-    docs: document.getElementById('group-docs'),
-    higiene: document.getElementById('group-higiene')
-  };
-
-  var checkedMap = {};
-  try{
-    var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-    if(saved){
-      dias.value = saved.inputs.dias;
-      manhas.value = saved.inputs.manhas;
-      tardes.value = saved.inputs.tardes;
-      noites.value = saved.inputs.noites;
-      checkedMap = saved.checked || {};
-    }
-  }catch(e){ checkedMap = {}; }
-
-  function saveState(trip){
-    try{
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ inputs: trip, checked: checkedMap }));
-    }catch(e){}
-  }
-
-  function makeItem(id, label, tagText){
-    var wrap = document.createElement('label');
-    wrap.className = 'item';
-    var input = document.createElement('input');
-    input.type = 'checkbox';
-    input.id = id;
-    input.checked = !!checkedMap[id];
-    var box = document.createElement('span');
-    box.className = 'box';
-    box.setAttribute('aria-hidden', 'true');
-    var text = document.createElement('span');
-    text.className = 'text';
-    text.textContent = label;
-    if(tagText){
-      var tag = document.createElement('span');
-      tag.className = 'tag';
-      tag.textContent = tagText;
-      text.appendChild(tag);
-    }
-    wrap.appendChild(input);
-    wrap.appendChild(box);
-    wrap.appendChild(text);
-    input.addEventListener('change', function(){
-      checkedMap[id] = input.checked;
-      var trip = readTrip();
-      saveState(trip);
-      updateProgress();
-      registrar('marca');
-    });
-    return wrap;
-  }
-
-  function renderGroup(container, group, items){
-    container.innerHTML = '';
-    items.forEach(function(it){
-      container.appendChild(makeItem(it.id, it.label, it.tag));
-    });
-    group.hidden = items.length === 0;
-  }
-
-  function readTrip(){
-    return {
-      dias: Math.max(0, parseInt(dias.value, 10) || 0),
-      manhas: Math.max(0, parseInt(manhas.value, 10) || 0),
-      tardes: Math.max(0, parseInt(tardes.value, 10) || 0),
-      noites: Math.max(0, parseInt(noites.value, 10) || 0)
-    };
-  }
-
-  function calcular(){
-    var trip = readTrip();
-
-    var roupaItens = [];
-    ROUPA_RULES.forEach(function(r){
-      var q = r.qty(trip);
-      if(q > 0) roupaItens.push({ id:r.id, label:r.label, tag: q > 1 ? ('×' + q) : null });
-    });
-    renderGroup(containers.roupa, groups.roupa, roupaItens);
-
-    var medItens = [];
-    MEDICAMENTOS.forEach(function(m){
-      var q = trip[m.periodo];
-      if(q > 0){
-        // A dose é opcional no cadastro, então a etiqueta monta só com o que existe.
-        var partes = [];
-        if(m.dose) partes.push(m.dose);
-        if(q > 1) partes.push('×' + q);
-        medItens.push({ id:m.id, label:m.label, tag: partes.length ? partes.join(' · ') : null });
-      }
-    });
-    renderGroup(containers.remedio, groups.remedio, medItens);
-
-    renderGroup(containers.docs, groups.docs, DOCS_FIXOS);
-    renderGroup(containers.higiene, groups.higiene, HIGIENE_FIXOS);
-
-    saveState(trip);
-    updateProgress();
-  }
-
-  function updateProgress(){
-    var boxes = Array.prototype.slice.call(document.querySelectorAll('.item input[type="checkbox"]'));
-    var checked = boxes.filter(function(b){ return b.checked; }).length;
-    var pct = boxes.length ? (checked / boxes.length) * 100 : 0;
-    fill.style.width = pct + '%';
-    progressLabel.textContent = checked + ' de ' + boxes.length + ' prontos';
-    updateToggle(checked);
-  }
-
-  function updateToggle(checkedCount){
-    if(checkedCount === 0){
-      toggleBtn.hidden = true;
-      return;
-    }
-    toggleBtn.hidden = false;
-    var expanded = document.body.classList.contains('show-done');
-    toggleBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-    toggleLabel.textContent = expanded
-      ? 'Esconder os concluídos'
-      : (checkedCount === 1 ? 'Ver o 1 escondido' : ('Ver os ' + checkedCount + ' escondidos'));
-  }
-
-  toggleBtn.addEventListener('click', function(){
-    document.body.classList.toggle('show-done');
-    var boxes = Array.prototype.slice.call(document.querySelectorAll('.item input[type="checkbox"]'));
-    var checked = boxes.filter(function(b){ return b.checked; }).length;
-    updateToggle(checked);
+  var periodo = { manhas:'manhã', tardes:'tarde', noites:'noite', dias:'todo dia' };
+  var lista = [];
+  try { lista = JSON.parse(localStorage.getItem('mala-de-viagem-remedios-v1') || '[]'); } catch(e) {}
+  if(!Array.isArray(lista) || !lista.length) return;
+  var ul = document.getElementById('lista-remedios');
+  lista.forEach(function(m){
+    var li = document.createElement('li');
+    var nome = document.createElement('span');
+    nome.textContent = m.label || '';
+    var meta = document.createElement('span');
+    meta.className = 'meta';
+    meta.textContent = [m.dose, periodo[m.periodo] || m.periodo].filter(Boolean).join(' · ');
+    li.appendChild(nome); li.appendChild(meta); ul.appendChild(li);
   });
-
-  // ---- Cadastro de remédio (fica só no navegador de quem usa) ----
-  var medLista   = document.getElementById('med-lista');
-  var medForm    = document.getElementById('med-form');
-  var medNome    = document.getElementById('med-nome');
-  var medDose    = document.getElementById('med-dose');
-  var medPeriodo = document.getElementById('med-periodo');
-
-  var PERIODO_LABEL = { manhas:'manhã', noites:'noite', tardes:'tarde', dias:'todo dia' };
-
-  function renderMedLista(){
-    medLista.innerHTML = '';
-    if(MEDICAMENTOS.length === 0){
-      var vazio = document.createElement('p');
-      vazio.className = 'med-vazio';
-      vazio.textContent = 'Nenhum remédio cadastrado. O grupo "Remédio" só aparece depois que você cadastrar.';
-      medLista.appendChild(vazio);
-      return;
-    }
-    MEDICAMENTOS.forEach(function(m, i){
-      var row = document.createElement('div');
-      row.className = 'med-row';
-
-      var nome = document.createElement('span');
-      nome.className = 'nome';
-      nome.textContent = m.label;
-
-      var meta = document.createElement('span');
-      meta.className = 'meta';
-      meta.textContent = [m.dose, PERIODO_LABEL[m.periodo] || m.periodo]
-        .filter(Boolean).join(' · ');
-
-      var rm = document.createElement('button');
-      rm.type = 'button';
-      rm.textContent = '×';
-      rm.setAttribute('aria-label', 'Remover ' + m.label);
-      rm.addEventListener('click', function(){
-        MEDICAMENTOS.splice(i, 1);
-        salvarRemedios();
-        renderMedLista();
-        calcular();
-      });
-
-      row.appendChild(nome);
-      row.appendChild(meta);
-      row.appendChild(rm);
-      medLista.appendChild(row);
-    });
-  }
-
-  medForm.addEventListener('submit', function(e){
-    e.preventDefault();
-    var nome = medNome.value.trim();
-    if(!nome) return;
-    MEDICAMENTOS.push({
-      id: 'med-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
-      label: nome,
-      dose: medDose.value.trim(),
-      periodo: medPeriodo.value
-    });
-    salvarRemedios();
-    medNome.value = '';
-    medDose.value = '';
-    medNome.focus();
-    renderMedLista();
-    calcular();
-  });
-
-  carregarRemedios();
-  renderMedLista();
-
-  // Histórico na nuvem (nuvem.js). Só o que o usuário faz entra: abrir a página não registra.
-  // O grupo Remédio fica de fora (data-privado): dado de saúde não sai do navegador.
-  function registrar(modo){
-    if(!window.Nuvem) return;
-    var t = readTrip();
-    var partes = [];
-    if(t.dias) partes.push(t.dias + (t.dias === 1 ? ' dia' : ' dias'));
-    if(t.manhas) partes.push(t.manhas + (t.manhas === 1 ? ' manhã' : ' manhãs'));
-    if(t.tardes) partes.push(t.tardes + (t.tardes === 1 ? ' tarde' : ' tardes'));
-    if(t.noites) partes.push(t.noites + (t.noites === 1 ? ' noite' : ' noites'));
-    Nuvem.registrar('mala', 'Mala: ' + (partes.join(', ') || 'sem dias'), t, modo);
-  }
-
-  calcBtn.addEventListener('click', function(){ calcular(); registrar('calculo'); });
-  calcular();
+  document.getElementById('remedios').hidden = false;
 })();
 </script>
 </body>

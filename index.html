@@ -3,57 +3,75 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Calculadoras</title>
-<meta name="description" content="Mala, churrasco, festa e o planejador com IA: quanto levar e quanto comprar.">
-<meta property="og:title" content="Calculadoras">
-<meta property="og:description" content="Mala, churrasco, festa e o planejador com IA.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="comum.css">
+<title>Calculadoras: agora é com o Coral</title>
+<meta name="description" content="As Calculadoras foram aposentadas. Mala, churrasco, festa e o planejador agora são do Coral, pelo Telegram.">
+<meta name="robots" content="noindex">
+<style>
+:root{ --bg:#F2F3EE; --surface:#FFFFFF; --ink:#23251E; --muted:#6E7166; --line:#DCDDD3; --accent:#C1631F; --accent-soft:#F1DDC4; }
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#181A16; --surface:#212319; --ink:#EDEEE6; --muted:#9A9D8F; --line:#34362C; --accent:#E38A46; --accent-soft:#3B2C1B; }
+}
+*{ box-sizing:border-box; }
+html,body{ background:var(--bg); color:var(--ink); margin:0; }
+body{ font-family:system-ui, -apple-system, "Segoe UI", sans-serif; padding:40px 18px; line-height:1.5; }
+.page{ max-width:560px; margin-inline:auto; display:flex; flex-direction:column; gap:1.5rem; }
+.eyebrow{ font:600 .75rem/1 ui-monospace, "Cascadia Mono", monospace; letter-spacing:.12em; color:var(--accent); margin:0 0 .6rem; }
+h1{ font-size:2.2rem; line-height:1.05; margin:0; letter-spacing:-.01em; }
+p{ margin:0; }
+.lead{ font-size:1.05rem; color:var(--muted); }
+.box{ background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:18px 20px; }
+.box h2{ font-size:1rem; margin:0 0 .75rem; }
+ul{ margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:.55rem; }
+.fala li{ background:var(--accent-soft); border-radius:12px 12px 12px 4px; padding:.55rem .8rem; width:fit-content; max-width:100%; }
+.remedios li{ display:flex; justify-content:space-between; gap:1rem; border-bottom:1px solid var(--line); padding-bottom:.5rem; }
+.remedios li:last-child{ border-bottom:0; padding-bottom:0; }
+.meta{ color:var(--muted); font-size:.9rem; text-align:right; }
+.nota{ color:var(--muted); font-size:.88rem; margin-top:.9rem; }
+</style>
 </head>
 <body>
-<div class="page">
-
-  <header class="masthead">
-    <p class="eyebrow">QUANTO LEVAR, QUANTO COMPRAR</p>
-    <h1>Calculadoras</h1>
+<main class="page">
+  <header>
+    <p class="eyebrow">APOSENTADA EM 12/12/2026</p>
+    <h1>Agora é com o Coral</h1>
   </header>
 
-  <nav class="cards" aria-label="Calculadoras">
-    <a class="card" href="historico/">
-      <span class="ico" aria-hidden="true">🕘</span>
-      <span><h2>Histórico</h2><p>Tudo que você já calculou: mala, churrasco, festa e as listas da IA, no celular e no PC.</p></span>
-      <span class="seta" aria-hidden="true">›</span>
-    </a>
-    <a class="card" href="ia/">
-      <span class="ico" aria-hidden="true">✦</span>
-      <span><h2>Planejar com IA</h2><p>Fale "vou pra Floreal hoje, volto domingo" e receba o checklist. Aprende com suas correções.</p></span>
-      <span class="seta" aria-hidden="true">›</span>
-    </a>
-    <a class="card" href="mala/">
-      <span class="ico" aria-hidden="true">🧳</span>
-      <span><h2>Mala</h2><p>Dias, manhãs, tardes e noites viram a lista de roupa, remédio e documento.</p></span>
-      <span class="seta" aria-hidden="true">›</span>
-    </a>
-    <a class="card" href="churrasco/">
-      <span class="ico" aria-hidden="true">🔥</span>
-      <span><h2>Churrasco</h2><p>Carne, acompanhamento, bebida, carvão e descartável por convidado.</p></span>
-      <span class="seta" aria-hidden="true">›</span>
-    </a>
-    <a class="card" href="festa/">
-      <span class="ico" aria-hidden="true">🎂</span>
-      <span><h2>Festa</h2><p>Salgado, docinho, bolo e bebida pelo número de convidados e horas.</p></span>
-      <span class="seta" aria-hidden="true">›</span>
-    </a>
-    <a class="card" href="https://esdraaline.github.io/lista-churrasco-familia/">
-      <span class="ico" aria-hidden="true">÷</span>
-      <span><h2>Dividir a conta <span class="fora">site da Esdra</span></h2><p>Rachides entre amigos: lista compartilhada e acerto de quem pagou.</p></span>
-      <span class="seta" aria-hidden="true">›</span>
-    </a>
-  </nav>
+  <p class="lead">Mala, churrasco, festa e o planejador com IA passaram para o Coral. Ele faz as mesmas contas, olha o clima e a sua agenda e aprende com o que você corrige. É só mandar no Telegram, do jeito que você fala.</p>
 
-  <footer class="note">As marcações ficam neste aparelho e cada cálculo vai para o Histórico na nuvem, que aparece igual no celular e no PC.</footer>
-</div>
-<script src="nuvem.js"></script>
+  <section class="box">
+    <h2>Exemplos</h2>
+    <ul class="fala">
+      <li>vou pra Floreal sábado à tarde, volto domingo 18h</li>
+      <li>churrasco pra 8 adultos e 3 crianças, das 12h às 20h</li>
+      <li>festa da Melinda, 25 adultos e 15 crianças, 4 horas</li>
+      <li>voltei: faltou toalha, sobrou camiseta</li>
+    </ul>
+  </section>
+
+  <section class="box" id="remedios" hidden>
+    <h2>Remédios salvos neste aparelho</h2>
+    <ul class="remedios" id="lista-remedios"></ul>
+    <p class="nota">Esta lista nunca saiu deste aparelho, nem foi para o Coral. Anote onde preferir: ela some se os dados do navegador forem limpos.</p>
+  </section>
+</main>
+<script>
+(function(){
+  var periodo = { manhas:'manhã', tardes:'tarde', noites:'noite', dias:'todo dia' };
+  var lista = [];
+  try { lista = JSON.parse(localStorage.getItem('mala-de-viagem-remedios-v1') || '[]'); } catch(e) {}
+  if(!Array.isArray(lista) || !lista.length) return;
+  var ul = document.getElementById('lista-remedios');
+  lista.forEach(function(m){
+    var li = document.createElement('li');
+    var nome = document.createElement('span');
+    nome.textContent = m.label || '';
+    var meta = document.createElement('span');
+    meta.className = 'meta';
+    meta.textContent = [m.dose, periodo[m.periodo] || m.periodo].filter(Boolean).join(' · ');
+    li.appendChild(nome); li.appendChild(meta); ul.appendChild(li);
+  });
+  document.getElementById('remedios').hidden = false;
+})();
+</script>
 </body>
 </html>

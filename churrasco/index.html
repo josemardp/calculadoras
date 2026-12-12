@@ -3,154 +3,75 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Calculadora de Churrasco</title>
-<meta name="description" content="Quanto comprar de carne, acompanhamento, bebida, carvão e descartável para o churrasco.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="../comum.css">
+<title>Calculadoras: agora é com o Coral</title>
+<meta name="description" content="As Calculadoras foram aposentadas. Mala, churrasco, festa e o planejador agora são do Coral, pelo Telegram.">
+<meta name="robots" content="noindex">
+<style>
+:root{ --bg:#F2F3EE; --surface:#FFFFFF; --ink:#23251E; --muted:#6E7166; --line:#DCDDD3; --accent:#C1631F; --accent-soft:#F1DDC4; }
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#181A16; --surface:#212319; --ink:#EDEEE6; --muted:#9A9D8F; --line:#34362C; --accent:#E38A46; --accent-soft:#3B2C1B; }
+}
+*{ box-sizing:border-box; }
+html,body{ background:var(--bg); color:var(--ink); margin:0; }
+body{ font-family:system-ui, -apple-system, "Segoe UI", sans-serif; padding:40px 18px; line-height:1.5; }
+.page{ max-width:560px; margin-inline:auto; display:flex; flex-direction:column; gap:1.5rem; }
+.eyebrow{ font:600 .75rem/1 ui-monospace, "Cascadia Mono", monospace; letter-spacing:.12em; color:var(--accent); margin:0 0 .6rem; }
+h1{ font-size:2.2rem; line-height:1.05; margin:0; letter-spacing:-.01em; }
+p{ margin:0; }
+.lead{ font-size:1.05rem; color:var(--muted); }
+.box{ background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:18px 20px; }
+.box h2{ font-size:1rem; margin:0 0 .75rem; }
+ul{ margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:.55rem; }
+.fala li{ background:var(--accent-soft); border-radius:12px 12px 12px 4px; padding:.55rem .8rem; width:fit-content; max-width:100%; }
+.remedios li{ display:flex; justify-content:space-between; gap:1rem; border-bottom:1px solid var(--line); padding-bottom:.5rem; }
+.remedios li:last-child{ border-bottom:0; padding-bottom:0; }
+.meta{ color:var(--muted); font-size:.9rem; text-align:right; }
+.nota{ color:var(--muted); font-size:.88rem; margin-top:.9rem; }
+</style>
 </head>
 <body>
-<div class="page">
-
-  <a class="voltar" href="../">← Calculadoras</a>
-
-  <header class="masthead">
-    <p class="eyebrow">QUANTO COMPRAR</p>
-    <h1>Churrasco</h1>
+<main class="page">
+  <header>
+    <p class="eyebrow">APOSENTADA EM 12/12/2026</p>
+    <h1>Agora é com o Coral</h1>
   </header>
 
-  <section class="form-card" aria-label="Quem vem">
-    <p class="group-note">Diga quem vem. A lista sai com a quantidade de cada coisa, pronta para levar ao mercado.</p>
-    <div class="field-grid">
-      <label class="field"><span>Homens</span><input type="number" min="0" inputmode="numeric" id="in-homens" value="4"></label>
-      <label class="field"><span>Mulheres</span><input type="number" min="0" inputmode="numeric" id="in-mulheres" value="4"></label>
-      <label class="field"><span>Crianças</span><input type="number" min="0" inputmode="numeric" id="in-criancas" value="2"></label>
-      <label class="field"><span>Bebem cerveja</span><input type="number" min="0" inputmode="numeric" id="in-cerveja" value="0"></label>
-    </div>
-    <label class="opcao"><input type="checkbox" id="in-longo"> Vai durar mais de 5 horas</label>
-    <button type="button" class="btn-calc" id="calc">Calcular churrasco</button>
+  <p class="lead">Mala, churrasco, festa e o planejador com IA passaram para o Coral. Ele faz as mesmas contas, olha o clima e a sua agenda e aprende com o que você corrige. É só mandar no Telegram, do jeito que você fala.</p>
+
+  <section class="box">
+    <h2>Exemplos</h2>
+    <ul class="fala">
+      <li>vou pra Floreal sábado à tarde, volto domingo 18h</li>
+      <li>churrasco pra 8 adultos e 3 crianças, das 12h às 20h</li>
+      <li>festa da Melinda, 25 adultos e 15 crianças, 4 horas</li>
+      <li>voltei: faltou toalha, sobrou camiseta</li>
+    </ul>
   </section>
 
-  <p class="resumo" id="resumo" aria-live="polite"></p>
-
-  <div class="progress-wrap">
-    <div class="progress">
-      <div class="progress-track"><div class="progress-fill" id="fill"></div></div>
-      <span class="progress-label" id="progressLabel">0 de 0 na sacola</span>
-    </div>
-    <div class="acoes">
-      <button type="button" class="btn-sec" id="copiar">Mandar a lista</button>
-      <button type="button" class="btn-sec" id="limpar">Desmarcar tudo</button>
-      <button type="button" class="toggle-done" id="toggleDone" aria-expanded="false" hidden>
-        <span class="chevron" aria-hidden="true">▾</span>
-        <span id="toggleDoneLabel">Ver marcados</span>
-      </button>
-    </div>
-  </div>
-
-  <div id="grupos"></div>
-
-  <details class="regras">
-    <summary>Como a conta é feita</summary>
-    <ul>
-      <li>Carne crua por pessoa: homem 450 g, mulher 300 g, criança 200 g.</li>
-      <li>Divisão da carne: 55% bovina, 25% linguiça, 20% frango.</li>
-      <li>Mais de 5 horas: carne e bebida sobem 25%.</li>
-      <li>Pão de alho: 1 por adulto, meio por criança. Queijo coalho: 1 espeto a cada 2 pessoas.</li>
-      <li>Arroz cru: 60 g por adulto, 40 g por criança. Farofa: 1 pacote de 400 g a cada 8 pessoas.</li>
-      <li>Vinagrete: 1 tomate a cada 3 pessoas, 1 cebola a cada 6, 1 pimentão a cada 10.</li>
-      <li>Cerveja: 1,5 L por quem bebe. Refrigerante: 1 L por adulto que não bebe cerveja, 300 ml por quem bebe, 500 ml por criança. Água: 500 ml por pessoa.</li>
-      <li>Gelo: 500 g por pessoa. Carvão: 1 kg para cada kg de carne.</li>
-      <li>Descartável: 2 pratos, 3 copos e 5 guardanapos por pessoa.</li>
-    </ul>
-    São médias de churrasco de família. Se sobrar ou faltar, ajuste a regra no código (README explica onde).
-  </details>
-
-  <p class="resumo">Para dividir a conta entre os convidados, use o <a href="https://esdraaline.github.io/lista-churrasco-familia/">Rachides entre amigos</a>.</p>
-
-  <footer class="note">As marcações ficam salvas neste aparelho. Mude os números e clique em Calcular para um churrasco novo.</footer>
-</div>
-
-<script src="../nuvem.js"></script>
-<script src="../comum.js"></script>
+  <section class="box" id="remedios" hidden>
+    <h2>Remédios salvos neste aparelho</h2>
+    <ul class="remedios" id="lista-remedios"></ul>
+    <p class="nota">Esta lista nunca saiu deste aparelho, nem foi para o Coral. Anote onde preferir: ela some se os dados do navegador forem limpos.</p>
+  </section>
+</main>
 <script>
-// Regras do churrasco. Mudou o costume da família? Mude aqui e no bloco "Como a conta é feita".
-var R = {
-  carne: { homem:450, mulher:300, crianca:200 },          // gramas de carne crua por pessoa
-  divisao: { bovina:.55, linguica:.25, frango:.20 },
-  longo: 1.25,                                             // mais de 5 horas
-  arroz: { adulto:60, crianca:40 },                        // gramas de arroz cru
-  cerveja: 1500, refriAdulto: 1000, refriQuemBebe: 300, refriCrianca: 500, agua: 500,  // ml
-  gelo: 500                                                // gramas por pessoa
-};
-
-Calc.lista({
-  chave: 'calc-churrasco-v1',
-  tipo: 'churrasco',
-  titulo: 'Churrasco',
-  numeros: ['in-homens', 'in-mulheres', 'in-criancas', 'in-cerveja'],
-  opcoes: ['in-longo'],
-  calcular: function(v){
-    var adultos = v.homens + v.mulheres;
-    var bebem = Math.min(v.cerveja, adultos);
-    var p = adultos + v.criancas;
-    var f = v.longo ? R.longo : 1;
-    var cima = Calc.cima;
-    function n(q, um, varios){ return q > 0 ? Calc.un(q, um, varios) : null; }
-    function g(q, passo){ return q > 0 ? Calc.peso(q, passo) : null; }
-
-    var carne = (v.homens * R.carne.homem + v.mulheres * R.carne.mulher + v.criancas * R.carne.crianca) * f;
-    var carneKg = carne / 1000;
-    var refri = ((adultos - bebem) * R.refriAdulto + bebem * R.refriQuemBebe + v.criancas * R.refriCrianca) * f;
-    var geloKg = p * R.gelo * f / 1000;
-
-    if(p === 0){
-      return { resumo: 'Coloque quem vem para ver a lista.', grupos: [] };
-    }
-
-    return {
-      resumo: 'Para <strong>' + p + ' pessoas</strong>: <strong>' + Calc.peso(carne) + '</strong> de carne no total.',
-      resumoTexto: p + ' pessoas, ' + Calc.peso(carne) + ' de carne no total',
-      grupos: [
-        { id:'carne', titulo:'Carne', itens:[
-          { id:'c-bovina',   label:'Carne bovina (picanha, alcatra, fraldinha, contrafilé)', tag: g(carne * R.divisao.bovina) },
-          { id:'c-linguica', label:'Linguiça', tag: g(carne * R.divisao.linguica) },
-          { id:'c-frango',   label:'Frango (coxinha da asa, coração)', tag: g(carne * R.divisao.frango) },
-          { id:'c-pao',      label:'Pão de alho', tag: n(cima(adultos + v.criancas * .5), 'unidade', 'unidades') },
-          { id:'c-queijo',   label:'Queijo coalho', tag: n(cima(p / 2), 'espeto', 'espetos') },
-          { id:'c-sal',      label:'Sal grosso', tag: '1 kg' }
-        ]},
-        { id:'acomp', titulo:'Acompanhamento', itens:[
-          { id:'a-arroz',    label:'Arroz (cru)', tag: g(adultos * R.arroz.adulto + v.criancas * R.arroz.crianca) },
-          { id:'a-farofa',   label:'Farofa pronta, pacote de 400 g', tag: n(cima(p / 8), 'pacote', 'pacotes') },
-          { id:'a-tomate',   label:'Tomate (vinagrete)', tag: n(cima(p / 3), 'unidade', 'unidades') },
-          { id:'a-cebola',   label:'Cebola (vinagrete)', tag: n(cima(p / 6), 'unidade', 'unidades') },
-          { id:'a-pimentao', label:'Pimentão (vinagrete)', tag: n(cima(p / 10), 'unidade', 'unidades') },
-          { id:'a-limao',    label:'Limão', tag: n(cima(p / 4), 'unidade', 'unidades') }
-        ]},
-        { id:'bebida', titulo:'Bebida', itens:[
-          { id:'b-cerveja', label:'Cerveja, lata de 350 ml', tag: n(cima(bebem * R.cerveja * f / 350), 'lata', 'latas') },
-          { id:'b-refri',   label:'Refrigerante, garrafa de 2 L', tag: n(cima(refri / 2000), 'garrafa', 'garrafas') },
-          { id:'b-agua',    label:'Água', tag: Calc.litros(p * R.agua * f) },
-          { id:'b-gelo',    label:'Gelo, saco de 5 kg', tag: n(cima(geloKg / 5), 'saco', 'sacos') }
-        ]},
-        { id:'fogo', titulo:'Fogo', itens:[
-          { id:'f-carvao',   label:'Carvão, saco de 5 kg', tag: n(cima(carneKg / 5), 'saco', 'sacos') },
-          { id:'f-acendedor',label:'Acendedor ou álcool em gel' },
-          { id:'f-fosforo',  label:'Fósforo ou isqueiro' }
-        ]},
-        { id:'desc', titulo:'Descartável', itens:[
-          { id:'d-prato',  label:'Prato', tag: n(p * 2, 'unidade', 'unidades') },
-          { id:'d-copo',   label:'Copo', tag: n(p * 3, 'unidade', 'unidades') },
-          { id:'d-guard',  label:'Guardanapo, pacote de 50', tag: n(cima(p * 5 / 50), 'pacote', 'pacotes') },
-          { id:'d-talher', label:'Garfo e faca', tag: n(p, 'jogo', 'jogos') },
-          { id:'d-papel',  label:'Papel alumínio', tag: '1 rolo' },
-          { id:'d-lixo',   label:'Saco de lixo', tag: n(cima(p / 10) + 1, 'saco', 'sacos') }
-        ]}
-      ]
-    };
-  }
-});
+(function(){
+  var periodo = { manhas:'manhã', tardes:'tarde', noites:'noite', dias:'todo dia' };
+  var lista = [];
+  try { lista = JSON.parse(localStorage.getItem('mala-de-viagem-remedios-v1') || '[]'); } catch(e) {}
+  if(!Array.isArray(lista) || !lista.length) return;
+  var ul = document.getElementById('lista-remedios');
+  lista.forEach(function(m){
+    var li = document.createElement('li');
+    var nome = document.createElement('span');
+    nome.textContent = m.label || '';
+    var meta = document.createElement('span');
+    meta.className = 'meta';
+    meta.textContent = [m.dose, periodo[m.periodo] || m.periodo].filter(Boolean).join(' · ');
+    li.appendChild(nome); li.appendChild(meta); ul.appendChild(li);
+  });
+  document.getElementById('remedios').hidden = false;
+})();
 </script>
 </body>
 </html>

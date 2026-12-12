@@ -1,5 +1,7 @@
 # Status: Calculadoras
 
+> **Aposentado em 12/12/2026.** Mala, churrasco, festa e o planejador com IA passaram para o Coral (`josemardp/coral-agente`, commit `9c316d8`: `ferramentas/listas.py`, skill `planejar-lista`, memória em `memoria/listas.md`). As páginas daqui só mostram o aviso e, no aparelho que tiver, os remédios salvos no navegador. Backup do banco D1 em `D:\projetos-quarentena\2026-12-12-calculadoras-aposentada\`. O código antigo está no histórico do Git.
+
 Mala, churrasco, festa e o planejador com IA num endereço só: https://josemardp.github.io/calculadoras/
 
 ## Onde paramos (20/11/2026)
